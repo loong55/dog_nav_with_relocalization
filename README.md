@@ -1,10 +1,6 @@
 # pb2025_sentry_ws
-
-![PolarBear Logo](https://raw.githubusercontent.com/SMBU-PolarBear-Robotics-Team/.github/main/.docs/image/polarbear_logo_text.png)
-
 ## 1. 项目介绍
-
-深圳北理莫斯科大学北极熊战队 哨兵机器人 ROS 工作空间，包含串口通信、视觉、导航、决策、仿真模块。
+四足机器人 ROS 导航框架，包含串口通信、导航、决策、仿真模块。
 
 ## 2. Quick Start
 
@@ -33,15 +29,12 @@ sudo apt install git-lfs
 ```
 
 ```bash
-git clone <YOUR_NEW_REPO_URL>
+git clone https://github.com/loong55/dog_nav_with_relocalization.git
 ```
 
 ```bash
-cd pb2025_sentry_ws
+cd dog_nav_with_relocalization
 ```
-
-> [!NOTE]
-> 当前仓库采用「单仓源码」模式，`src/` 内所有模块已作为源码直接纳入本仓库，不再需要 `vcs import` 或子模块同步。
 
 ### 2.3 Build
 
@@ -58,7 +51,7 @@ colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release --paralle
 
 ### 2.4 Running
 
-将会运行串口通信、视觉、导航、决策模块，参数均读取自配置文件 [node_params](./src/pb2025_sentry_bringup/params/node_params.yaml)。
+将会运行串口通信、导航、决策模块，参数均读取自配置文件 [node_params](./src/pb2025_sentry_bringup/params/node_params.yaml)。
 
 ```bash
 ros2 launch pb2025_sentry_bringup bringup.launch.py \
@@ -73,25 +66,10 @@ use_rviz:=True
 
 ### 3.1 功能模块
 
-Camera
-
-```bash
-ros2 launch hik_camera_ros2_driver hik_camera_launch.py params_file:=<YOUR_PARAMS_FILE>
-```
-
 Serial
 
 ```bash
 ros2 launch standard_robot_pp_ros2 standard_robot_pp_ros2.launch.py use_rviz:=True params_file:=<YOUR_PARAMS_FILE>
-```
-
-Vision
-
-```bash
-ros2 launch pb2025_vision_bringup rm_vision_reality_launch.py \
-use_composition:=True \
-use_rviz:=True \
-params_file:=<YOUR_PARAMS_FILE>
 ```
 
 Navigation
