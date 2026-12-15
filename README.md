@@ -30,26 +30,18 @@
 
 ```bash
 sudo apt install git-lfs
-sudo pip install vcstool2
 ```
 
 ```bash
-git clone https://github.com/SMBU-PolarBear-Robotics-Team/pb2025_sentry_ws.git
+git clone <YOUR_NEW_REPO_URL>
 ```
 
 ```bash
 cd pb2025_sentry_ws
 ```
 
-```bash
-vcs import --recursive . < dependencies.repos
-```
-
 > [!NOTE]
-> `dependencies.repos` 文件已包含所有模块所依赖的仓库地址，无需手动查阅子模块的 README 手动克隆依赖。
-
-> [!TIP]
-> 使用命令 `vcs pull ./src` 可更新所有子模块。
+> 当前仓库采用「单仓源码」模式，`src/` 内所有模块已作为源码直接纳入本仓库，不再需要 `vcs import` 或子模块同步。
 
 ### 2.3 Build
 
@@ -79,7 +71,7 @@ use_rviz:=True
 > [!NOTE]
 > 请自行替换 `<YOUR_WORLD_NAME>` 为你的 map, pcd 的文件名；替换 `<YOUR_PARAMS_FILE>` 为你的配置文件的**绝对路径**，如 [node_params](./src/pb2025_sentry_bringup/params/node_params.yaml)。
 
-### 3.1 子模块
+### 3.1 功能模块
 
 Camera
 
