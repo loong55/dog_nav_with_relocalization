@@ -18,7 +18,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
-from launch.conditions import IfCondition
+from launch.conditions import IfCondition, UnlessCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, TextSubstitution
 from launch_ros.actions import Node
@@ -44,7 +44,7 @@ def generate_launch_description():
     use_respawn = LaunchConfiguration("use_respawn")
     rviz_config_file = LaunchConfiguration("rviz_config_file")
     use_robot_state_pub = LaunchConfiguration("use_robot_state_pub")
-    use_rviz = LaunchConfiguration("use_rviz")
+    use_rviz = LaunchConfiguration("use_rslidar")
 
     # Declare the launch arguments
     declare_namespace_cmd = DeclareLaunchArgument(
@@ -132,7 +132,12 @@ def generate_launch_description():
     declare_use_rviz_cmd = DeclareLaunchArgument(
         "use_rviz", default_value="True", description="Whether to start RVIZ"
     )
-
+    
+    declare_use_rslidar_cmd = DeclareLaunchArgument(
+        "use_rslidar",
+        default_value="True",
+        description="Whether to start rslidar_sdk_node instead of livox_ros_driver2",
+    )
     # Create our own temporary YAML files that include substitutions
 
     configured_params = ParameterFile(
@@ -158,12 +163,22 @@ def generate_launch_description():
     )
 
     start_livox_ros_driver2_node = Node(
+        condition=UnlessCondition(use_rslidar),
         package="livox_ros_driver2",
         executable="livox_ros_driver2_node",
         name="livox_ros_driver2",
         output="screen",
         namespace=namespace,
         parameters=[configured_params],
+    )
+
+    start_rslidar_sdk_node = Node(
+        condition=IfCondition(use_rslidar),
+        package="rslidar_sdk",
+        executable="rslidar_sdk_node",
+        name="rslidar_sdk",
+        output="screen",
+        namespace=namespace,
     )
 
     rviz_cmd = IncludeLaunchDescription(
@@ -216,10 +231,13 @@ def generate_launch_description():
     ld.add_action(declare_use_robot_state_pub_cmd)
     ld.add_action(declare_use_rviz_cmd)
     ld.add_action(declare_use_respawn_cmd)
+    ld.add_action(declare_use_rslidar_cmd)
+
 
     # Add the actions to launch all of the navigation nodes
     ld.add_action(start_robot_state_publisher_cmd)
     ld.add_action(start_livox_ros_driver2_node)
+    ld.add_action(start_rslidar_sdk_node)
     ld.add_action(bringup_cmd)
     ld.add_action(joy_teleop_cmd)
     ld.add_action(rviz_cmd)
