@@ -88,6 +88,27 @@ Behavior Tree
 ros2 launch pb2025_sentry_behavior pb2025_sentry_behavior_launch.py params_file:=<YOUR_PARAMS_FILE>
 ```
 
+Point-LIO（工作空间根目录脚本）
+
+```bash
+./start_point_lio.sh
+```
+
+> [!TIP]
+> `start_point_lio.sh` 默认会自动判断是否已存在 `/rslidar_points`：
+> - 已有雷达数据：仅启动 Point-LIO；
+> - 没有雷达数据：自动联动启动 `rslidar_sdk` 再启动 Point-LIO。
+>
+> 可通过环境变量强制行为：
+> - `START_RSLIDAR_MODE=true ./start_point_lio.sh`
+> - `START_RSLIDAR_MODE=false ./start_point_lio.sh`
+
+RoboSense 雷达驱动（工作空间根目录脚本）
+
+```bash
+./start_rslidar.sh
+```
+
 ### 3.2 Tools
 
 Teleop gimbal
