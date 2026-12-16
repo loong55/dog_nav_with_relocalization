@@ -13,7 +13,7 @@ lidar:
       msop_port: 6699              #  Msop port of lidar
       difop_port: 7788             #  Difop port of lidar (Note that: For RSEMX, use the port num of DIFOP2 if both DIFOP1 & DIFOP2 exist. Default 7766.)
 
-      host_address: 192.168.1.102      # 新增：绑定到 eno1 的实际 IP
+      host_address: 0.0.0.0      # 新增：绑定到 eno1 的实际 IP；orin Ip:192.168.1.102
       device_ip: 192.168.1.200 
       imu_port: 6688                  #  IMU port of lidar(only for RSAIRY, RSAIRYLITE_ETH, RSFAIRY, RSE1), 0 means no imu.
                                    #  If you want to use IMU, please first set ENABLE_IMU_DATA_PARSE to ON in CMakeLists.txt 

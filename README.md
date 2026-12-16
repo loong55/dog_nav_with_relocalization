@@ -2,6 +2,8 @@
 ## 1. 项目介绍
 四足机器人 ROS 导航框架，包含串口通信、导航、决策、仿真模块。
 
+注：src/pb2025_sentry_nav/point_lio/rslidar_ws/src/rslidar_sdk/config/config.yaml  
+host_address: 0.0.0.0      # 新增：绑定到 eno1 的实际 IP；orin Ip:192.168.1.102
 ## 2. Quick Start
 
 ### 2.1 Setup Environment

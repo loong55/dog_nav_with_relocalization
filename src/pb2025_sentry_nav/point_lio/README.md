@@ -137,6 +137,29 @@ Connect to your PC to Livox Mid360 LiDAR by following  [Livox-ros-driver2 instal
     ros2 launch point_lio point_lio.launch.py
 ```
 
+If you want to start in sequence (launch `rslidar_sdk` first, then start Point-LIO with delay), use:
+
+```sh
+    ros2 launch point_lio point_lio_sequential.launch.py
+```
+
+```sh
+    # 驱动已单独启动时，跳过 rslidar_sdk
+    ros2 launch point_lio point_lio_sequential.launch.py start_rslidar:=False
+
+    # 调整顺序启动延时
+    ros2 launch point_lio point_lio_sequential.launch.py driver_start_delay_sec:=3.0
+
+    # 指定 rslidar_sdk 的启动文件
+    ros2 launch point_lio point_lio_sequential.launch.py rslidar_launch_file:=start.py
+```
+
+Common arguments:
+
+- `start_rslidar:=False` (skip launching `rslidar_sdk` when driver is already running)
+- `driver_start_delay_sec:=2.0` (delay before starting Point-LIO)
+- `rslidar_launch_file:=start.py` (switch to another launch file in `rslidar_sdk/launch`)
+
 - For livox serials, Point-LIO only support the data collected by the ` msg_mid360_launch.py.launch ` since only its ` livox_ros_driver2/msg/CustomMsg ` data structure produces the timestamp of each LiDAR point which is very important for Point-LIO. ` rviz_mid360_launch.py ` can not produce it right now.
 
 - If you want to change the frame rate, please modify the **publish_freq** parameter in the [msg_mid360_launch.py.launch](https://github.com/Livox-SDK/livox_ros_driver2/blob/master/launch_ROS2/msg_MID360_launch.py) of [Livox-ros-driver2](https://github.com/Livox-SDK/livox_ros_driver2)
