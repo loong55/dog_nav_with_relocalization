@@ -1,6 +1,5 @@
 #!/bin/zsh
 
-
 # Start ign simulation
 source install/setup.sh
 
