@@ -6,6 +6,41 @@
 host_address: 0.0.0.0      # 新增：绑定到 eno1 的实际 IP；orin Ip:192.168.1.102
 ## 2. Quick Start
 
+### 2.0 外部 Orin 部署（机器狗话题隔离 / 无本地雷达驱动）
+
+当本套导航系统部署在外部 Orin 上，并与机器狗内部 ROS2 网络通信时：
+
+- 使用 `gydog` 命名空间隔离本套导航系统的话题，本系统自身话题自动加前缀 `/gydog/`
+  （如 `/gydog/tf`、`/gydog/tf_static`、`/gydog/map`、`/gydog/odometry`、
+  `/gydog/cmd_vel`、`/gydog/terrain_map`；ROS2 全局 `/rosout`、`/parameter_events` 除外），
+  不影响机器狗内部的 `/tf`、`/map`、`/joy` 等话题。
+- 雷达数据直接使用机器狗发布的 `/rslidar_points` 和 `/rslidar_imu_data` 接入 Point-LIO，
+  外部 Orin 不再启动 `rslidar_sdk` / `livox_ros_driver2` 雷达驱动。
+- 本系统 TF 独立发布在 `/gydog/tf`、`/gydog/tf_static`，脚本默认启用本系统的
+  `robot_state_publisher`（`USE_ROBOT_STATE_PUB=True`），不依赖机器狗内部 `/tf`。
+
+新建启动文件 [rm_navigation_reality_no_lidar_launch.py](./src/pb2025_sentry_nav/pb2025_nav_bringup/launch/rm_navigation_reality_no_lidar_launch.py)（默认 `namespace:=gydog`、`use_robot_state_pub:=True`、不启动雷达驱动）。
+
+建图：
+
+```bash
+./gydog_slam.sh                 # 默认 world:=none, slam:=True
+WORLD:=scene_name ./gydog_slam.sh
+```
+
+导航：
+
+```bash
+./gydog_nav.sh                  # 默认 world:=smbu_exp2_20241212, slam:=False
+./gydog_nav.sh scene_name
+MAP_FILE:=/path/to/map.yaml PRIOR_PCD_FILE:=/path/to/map.pcd ./gydog_nav.sh
+```
+
+> [!NOTE]
+> 两个脚本都会自动检测显示环境，无 `DISPLAY`/`WAYLAND_DISPLAY` 时默认关闭 RViz，也可通过
+> `USE_RVIZ=True/False` 强制指定。运行前请确认外部 Orin 与机器狗处于同一 ROS2 DDS 网络
+> （`ROS_DOMAIN_ID` 一致），`ros2 topic list` 能看到 `/rslidar_points` 和 `/rslidar_imu_data`。
+
 ### 2.1 Setup Environment
 
 - Ubuntu 22.04

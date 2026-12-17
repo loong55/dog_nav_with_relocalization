@@ -24,6 +24,7 @@ point_lio:
     runtime_pos_log_enable: False                       # Option: True
 
     common:
+      # Robot dog external LiDAR topics: keep original names (do not prefix with gydog)
       lid_topic: "/rslidar_points"
       imu_topic: "/rslidar_imu_data"
       con_frame: False                                  # True: if you need to combine several LiDAR frames into one

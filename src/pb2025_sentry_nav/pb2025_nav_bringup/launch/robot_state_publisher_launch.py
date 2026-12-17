@@ -21,10 +21,9 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
-from launch_ros.actions import PushRosNamespace, SetRemap
 
 
 def generate_launch_description():
@@ -56,27 +55,20 @@ def generate_launch_description():
         description="The file name of the robot xmacro to be used",
     )
 
-    bringup_cmd_group = GroupAction(
-        [
-            PushRosNamespace(namespace=namespace),
-            SetRemap("/tf", "tf"),
-            SetRemap("/tf_static", "tf_static"),
-            IncludeLaunchDescription(
-                PythonLaunchDescriptionSource(
-                    os.path.join(
-                        pkg_initial_joint_state_publisher_dir,
-                        "launch",
-                        "initial_joint_state_publisher_ros2.launch.py",
-                    )
-                ),
-                launch_arguments={
-                    "namespace": namespace,
-                    "use_sim_time": use_sim_time,
-                    "robot_name": robot_name,
-                    "use_rviz": "False",
-                }.items(),
-            ),
-        ]
+    bringup_cmd = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(
+            os.path.join(
+                pkg_initial_joint_state_publisher_dir,
+                "launch",
+                "initial_joint_state_publisher_ros2.launch.py",
+            )
+        ),
+        launch_arguments={
+            "namespace": namespace,
+            "use_sim_time": use_sim_time,
+            "robot_name": robot_name,
+            "use_rviz": "False",
+        }.items(),
     )
 
     # Create the launch description and populate
@@ -88,6 +80,6 @@ def generate_launch_description():
     ld.add_action(declare_robot_name_cmd)
 
     # Add the actions to launch all nodes
-    ld.add_action(bringup_cmd_group)
+    ld.add_action(bringup_cmd)
 
     return ld

@@ -149,6 +149,7 @@ def generate_launch_description():
             PushRosNamespace(namespace=namespace),
             SetRemap("/tf", "tf"),
             SetRemap("/tf_static", "tf_static"),
+            SetRemap("/diagnostics", "diagnostics"),
             Node(
                 condition=IfCondition(use_composition),
                 name="nav2_container",
