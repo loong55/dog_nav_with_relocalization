@@ -28,16 +28,11 @@ if [ ! -f "$YAML_FILE" ]; then
   exit 1
 fi
 
-# 从 yaml 读取 acc_norm，决定重力向量目标模长
-ACC_NORM="$(awk '/^[[:space:]]*acc_norm:[[:space:]]*/ {print $2; exit}' "$YAML_FILE")"
-ACC_NORM="${ACC_NORM:-1.0}"
-
-echo ">>> acc_norm = $ACC_NORM"
-
-# 计算平均加速度 -> 取反 -> 归一化 -> 按 acc_norm 缩放
-# 输出: gx gy gz count
+# 计算 IMU 静止时测得的比力 -> 重力方向（IMU 坐标系），仅用于诊断打印。
+# 注意：Point-LIO 的 mapping.gravity / gravity_init 是世界坐标系下的重力矢量，
+# 对 ROS Z-up 导航固定为 [0, 0, -9.80665]。IMU 安装姿态由 mapping.extrinsic_R 处理。
 RESULT="$(
-awk -v target_norm="$ACC_NORM" '
+awk '
   /^[[:space:]]*x:[[:space:]]*/ {x=$2; has_x=1; next}
   /^[[:space:]]*y:[[:space:]]*/ {y=$2; has_y=1; next}
   /^[[:space:]]*z:[[:space:]]*/ {
@@ -52,10 +47,7 @@ awk -v target_norm="$ACC_NORM" '
     mx = sx / n; my = sy / n; mz = sz / n
     norm = sqrt(mx*mx + my*my + mz*mz)
     if (norm < 1e-9) exit 2
-    gx = -mx / norm * target_norm
-    gy = -my / norm * target_norm
-    gz = -mz / norm * target_norm
-    printf "%.16f %.16f %.16f %d", gx, gy, gz, n
+    printf "%.6f %.6f %.6f %.6f %d", mx, my, mz, norm, n
   }
 ' "$TEMP_DATA"
 )"
@@ -65,13 +57,17 @@ if [ -z "$RESULT" ]; then
   exit 1
 fi
 
-read -r VAL_X VAL_Y VAL_Z SAMPLE_CNT <<<"$RESULT"
+read -r ACC_X ACC_Y ACC_Z ACC_NORM SAMPLE_CNT <<<"$RESULT"
 
 echo ">>> 样本数: $SAMPLE_CNT"
-echo ">>> gravity = [$VAL_X, $VAL_Y, $VAL_Z]"
+echo ">>> IMU 平均比力 (g): [$ACC_X, $ACC_Y, $ACC_Z], 模长: $ACC_NORM"
+if awk -v n="$ACC_NORM" 'BEGIN { exit !(n < 0.8 || n > 1.2) }'; then
+  echo "警告：IMU 比力模长不在 0.8~1.2 g 范围内，请检查驱动单位或传感器是否静止。"
+fi
 
-# 仅替换 gravity / gravity_init，保留行尾注释
-sed -i -E "s|^([[:space:]]*gravity:[[:space:]]*)\[[^]]*\](.*)$|\1[$VAL_X, $VAL_Y, $VAL_Z]\2|" "$YAML_FILE"
-sed -i -E "s|^([[:space:]]*gravity_init:[[:space:]]*)\[[^]]*\](.*)$|\1[$VAL_X, $VAL_Y, $VAL_Z]\2|" "$YAML_FILE"
+GRAVITY="[0.0, 0.0, -9.80665]"
+sed -i -E "s|^([[:space:]]*gravity:[[:space:]]*)\[[^]]*\](.*)$|\1${GRAVITY}\2|" "$YAML_FILE"
+sed -i -E "s|^([[:space:]]*gravity_init:[[:space:]]*)\[[^]]*\](.*)$|\1${GRAVITY}\2|" "$YAML_FILE"
 
+echo ">>> 已写入世界坐标系重力: ${GRAVITY}"
 echo ">>> 已更新: $YAML_FILE"

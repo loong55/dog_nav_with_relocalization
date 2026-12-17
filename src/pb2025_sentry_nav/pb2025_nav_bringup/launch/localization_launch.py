@@ -40,6 +40,7 @@ def generate_launch_description():
     container_name_full = (namespace, "/", container_name)
     use_respawn = LaunchConfiguration("use_respawn")
     log_level = LaunchConfiguration("log_level")
+    use_point_lio = LaunchConfiguration("use_point_lio")
 
     lifecycle_nodes = ["map_server"]
 
@@ -116,7 +117,14 @@ def generate_launch_description():
         "log_level", default_value="info", description="log level"
     )
 
+    declare_use_point_lio_cmd = DeclareLaunchArgument(
+        "use_point_lio",
+        default_value="True",
+        description="Whether to start the built-in Point-LIO node",
+    )
+
     start_point_lio_node = Node(
+        condition=IfCondition(use_point_lio),
         package="point_lio",
         executable="pointlio_mapping",
         name="point_lio",
@@ -217,6 +225,7 @@ def generate_launch_description():
     ld.add_action(declare_container_name_cmd)
     ld.add_action(declare_use_respawn_cmd)
     ld.add_action(declare_log_level_cmd)
+    ld.add_action(declare_use_point_lio_cmd)
 
     # Add the actions to launch all of the localiztion nodes
     ld.add_action(start_point_lio_node)

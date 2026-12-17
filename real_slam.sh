@@ -26,4 +26,4 @@ use_point_lio_sequential:=True
 
 # use_point_lio_sequential:=True
 # 启用你刚接入的“顺序启动”链路：通过 point_lio_sequential.launch.py 先起雷达驱动，再起 Point-LIO。
-# 同时会避免在 rm_navigation_reality_launch.py 里重复再起 rslidar_sdk/livox_ros_driver2。
+# 同时会避免在 rm_navigation_reality_launch.py 里重复再起 rslidar_sdk/livox_ros_driver2 以及内置的 point_lio 节点。

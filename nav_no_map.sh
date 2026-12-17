@@ -13,7 +13,7 @@ else
 fi
 export ROS_DOMAIN_ID=5  # 宿主机在 5 号网段
 
-gnome-terminal -- ros2 launch standard_robot_pp_ros2 standard_robot_pp_ros2.launch.py &
+gnome-terminal -- ros2 launch initial_joint_state_publisher_ros2 initial_joint_state_publisher_ros2.launch.py &
 
 
 # 最多等待 15 秒检查 base_footprint -> front_mid360 是否已经可查询。

@@ -18,6 +18,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
+from launch.conditions import IfCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.descriptions import ParameterFile
@@ -35,6 +36,7 @@ def generate_launch_description():
     autostart = LaunchConfiguration("autostart")
     use_respawn = LaunchConfiguration("use_respawn")
     log_level = LaunchConfiguration("log_level")
+    use_point_lio = LaunchConfiguration("use_point_lio")
 
     # Variables
     lifecycle_nodes = ["map_saver"]
@@ -83,6 +85,12 @@ def generate_launch_description():
 
     declare_log_level_cmd = DeclareLaunchArgument(
         "log_level", default_value="info", description="log level"
+    )
+
+    declare_use_point_lio_cmd = DeclareLaunchArgument(
+        "use_point_lio",
+        default_value="True",
+        description="Whether to start the built-in Point-LIO node",
     )
 
     start_map_saver_server_cmd = Node(
@@ -140,6 +148,7 @@ def generate_launch_description():
     )
 
     start_point_lio_node = Node(
+        condition=IfCondition(use_point_lio),
         package="point_lio",
         executable="pointlio_mapping",
         name="point_lio",
@@ -188,6 +197,7 @@ def generate_launch_description():
     ld.add_action(declare_autostart_cmd)
     ld.add_action(declare_use_respawn_cmd)
     ld.add_action(declare_log_level_cmd)
+    ld.add_action(declare_use_point_lio_cmd)
 
     # Running Map Saver Server
     ld.add_action(start_map_saver_server_cmd)

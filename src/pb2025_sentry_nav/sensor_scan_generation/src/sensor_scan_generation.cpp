@@ -96,8 +96,22 @@ tf2::Transform SensorScanGenerationNode::getTransform(
     tf2::fromMsg(transform_stamped.transform, transform);
     return transform;
   } catch (tf2::TransformException & ex) {
-    RCLCPP_WARN(this->get_logger(), "TF lookup failed: %s. Returning identity.", ex.what());
-    return tf2::Transform::getIdentity();
+    try {
+      auto transform_stamped = tf_buffer_->lookupTransform(
+        target_frame, source_frame, tf2::TimePointZero);
+      tf2::Transform transform;
+      tf2::fromMsg(transform_stamped.transform, transform);
+      RCLCPP_WARN_THROTTLE(
+        this->get_logger(), *this->get_clock(), 5000,
+        "TF lookup at requested time failed (%s); using latest transform.", ex.what());
+      return transform;
+    } catch (tf2::TransformException & ex_latest) {
+      RCLCPP_WARN_THROTTLE(
+        this->get_logger(), *this->get_clock(), 5000,
+        "TF lookup failed: %s; latest lookup failed: %s. Returning identity.",
+        ex.what(), ex_latest.what());
+      return tf2::Transform::getIdentity();
+    }
   }
 }
 

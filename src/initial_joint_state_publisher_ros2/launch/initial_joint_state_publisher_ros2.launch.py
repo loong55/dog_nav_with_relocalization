@@ -40,6 +40,7 @@ def generate_launch_description():
     robot_name = LaunchConfiguration("robot_name")
     use_rviz = LaunchConfiguration("use_rviz")
     use_respawn = LaunchConfiguration("use_respawn")
+    use_sim_time = LaunchConfiguration("use_sim_time")
     log_level = LaunchConfiguration("log_level")
 
     configured_params = ParameterFile(
@@ -82,6 +83,11 @@ def generate_launch_description():
         default_value="True",
         description="Whether to respawn if a node crashes. Applied when composition is disabled.",
     )
+    declare_use_sim_time_cmd = DeclareLaunchArgument(
+        "use_sim_time",
+        default_value="False",
+        description="Use simulation (Gazebo) clock if true",
+    )
     declare_log_level_cmd = DeclareLaunchArgument(
         "log_level", default_value="info", description="log level"
     )
@@ -100,6 +106,8 @@ def generate_launch_description():
                     )
                 ),
                 launch_arguments={
+                    "namespace": namespace,
+                    "use_sim_time": use_sim_time,
                     "params_file": params_file,
                     "robot_name": robot_name,
                     "use_rviz": use_rviz,
@@ -128,6 +136,7 @@ def generate_launch_description():
     ld.add_action(declare_robot_name_cmd)
     ld.add_action(declare_use_rviz_cmd)
     ld.add_action(declare_use_respawn_cmd)
+    ld.add_action(declare_use_sim_time_cmd)
     ld.add_action(declare_log_level_cmd)
     ld.add_action(bringup_cmd_group)
     return ld

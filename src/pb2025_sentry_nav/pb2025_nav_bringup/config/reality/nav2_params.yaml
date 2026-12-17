@@ -40,7 +40,7 @@ point_lio:
 
     preprocess:
       lidar_type: 4                                    # 1 for Livox serials LiDAR, 2 for Velodyne LiDAR, 3 for ouster LiDAR
-      scan_line: 192
+      scan_line: 96
       timestamp_unit: 0                                # the unit of time/t field in the PointCloud2 rostopic: 0-second, 1-milisecond, 2-microsecond, 3-nanosecond.
       blind: 0.45
 
@@ -50,7 +50,7 @@ point_lio:
       imu_time_inte: 0.005                              # = 1 / frequency of IMU
       lidar_time_inte: 0.1
       satu_acc: 4.0                                     # the saturation value of IMU's acceleration. not related to the units
-      satu_gyro: 35.0                                   # the saturation value of IMU's angular velocity. not related to the units
+      satu_gyro: 8.7                                    # Airy gyro FSR: +/-500 dps = 8.7 rad/s
       acc_norm: 1.0                                     # 1.0 for g as unit, 9.81 for m/s^2 as unit of the IMU's acceleration
       lidar_meas_cov: 0.01                              # 0.001
       acc_cov_output: 500.0
@@ -64,12 +64,13 @@ point_lio:
       plane_thr: 0.1                                    # 0.05, the threshold for plane criteria, the smaller, the flatter a plane
       match_s: 81.0
       ivox_grid_resolution: 0.5
-      gravity: [0.0578135790091951, -0.9979302132097456, 0.0281581186391954]            # gravity to be aligned
-      gravity_init: [0.0578135790091951, -0.9979302132097456, 0.0281581186391954]       # preknown gravity in the first IMU body frame, use when imu_en is False or start from a non-stationary state
-      extrinsic_T: [ -0.011, -0.02329, 0.04412 ]
-      extrinsic_R: [ 1.0, 0.0, 0.0,
-                     0.0, 1.0, 0.0,
-                     0.0, 0.0, 1.0 ]
+      gravity: [0.0, 0.0, -9.80665]                     # world gravity (ROS Z-up)
+      gravity_init: [0.0, 0.0, -9.80665]                # preknown gravity in the first IMU body frame, use when imu_en is False or start from a non-stationary state
+      # Airy LiDAR pose in IMU frame, derived from DIFOP IMU calibration (q, t)
+      extrinsic_T: [ 0.004159, 0.004265, -0.004465 ]
+      extrinsic_R: [ 0.004743741, -0.999988746, -0.000071313,
+                    -0.999988074, -0.004743655, -0.001161963,
+                    0.001161611, 0.000076825, -0.999999322 ]
 
     odometry:
       publish_odometry_without_downsample: True
@@ -79,6 +80,7 @@ point_lio:
       scan_publish_en: True                             # False: close all the point cloud output
       scan_bodyframe_pub_en: False                      # True: output the point cloud scans in IMU-body-frame
       tf_send_en: False                                 # True: send transform from 'camera_init' to 'aft_mapped'
+      odom_in_lidar_frame: True                         # Publish LiDAR pose in camera_init (required by loam_interface)
 
     pcd_save:
       pcd_save_en: False

@@ -29,8 +29,8 @@ from launch_ros.actions import PushRosNamespace, SetRemap
 
 def generate_launch_description():
     # Get the launch directory
-    pkg_pb2025_robot_description_dir = get_package_share_directory(
-        "pb2025_robot_description"
+    pkg_initial_joint_state_publisher_dir = get_package_share_directory(
+        "initial_joint_state_publisher_ros2"
     )
 
     namespace = LaunchConfiguration("namespace")
@@ -64,9 +64,9 @@ def generate_launch_description():
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(
                     os.path.join(
-                        pkg_pb2025_robot_description_dir,
+                        pkg_initial_joint_state_publisher_dir,
                         "launch",
-                        "robot_description_launch.py",
+                        "initial_joint_state_publisher_ros2.launch.py",
                     )
                 ),
                 launch_arguments={

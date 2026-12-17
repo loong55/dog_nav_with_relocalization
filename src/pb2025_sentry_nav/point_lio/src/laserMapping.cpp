@@ -236,14 +236,26 @@ void set_posestamp(T & out)
   static bool is_first_kf = true;
 
   auto set_output_from_kf = [&](const auto & kf) {
-    out.position.x = kf.x_.pos(0);
-    out.position.y = kf.x_.pos(1);
-    out.position.z = kf.x_.pos(2);
-    Eigen::Quaterniond q(kf.x_.rot);
-    out.orientation.x = q.coeffs()[0];
-    out.orientation.y = q.coeffs()[1];
-    out.orientation.z = q.coeffs()[2];
-    out.orientation.w = q.coeffs()[3];
+    if (odom_in_lidar_frame) {
+      const Eigen::Vector3d pos = kf.x_.pos + kf.x_.rot * Lidar_T_wrt_IMU;
+      out.position.x = pos(0);
+      out.position.y = pos(1);
+      out.position.z = pos(2);
+      Eigen::Quaterniond q(kf.x_.rot * Lidar_R_wrt_IMU);
+      out.orientation.x = q.coeffs()[0];
+      out.orientation.y = q.coeffs()[1];
+      out.orientation.z = q.coeffs()[2];
+      out.orientation.w = q.coeffs()[3];
+    } else {
+      out.position.x = kf.x_.pos(0);
+      out.position.y = kf.x_.pos(1);
+      out.position.z = kf.x_.pos(2);
+      Eigen::Quaterniond q(kf.x_.rot);
+      out.orientation.x = q.coeffs()[0];
+      out.orientation.y = q.coeffs()[1];
+      out.orientation.z = q.coeffs()[2];
+      out.orientation.w = q.coeffs()[3];
+    }
   };
 
   if (!use_imu_as_input) {
@@ -496,7 +508,15 @@ int main(int argc, char ** argv)
           }
           // V3D tmp_gravity << VEC_FROM_ARRAY(gravity_init);
           M3D rot_init;
-          p_imu->Set_init(tmp_gravity, rot_init);
+          if (imu_en) {
+            // Align the LiDAR frame (gravity expressed in LiDAR frame) to the world frame,
+            // then combine with the LiDAR->IMU extrinsic so the initial map yaw is stable.
+            V3D gravity_lidar = Lidar_R_wrt_IMU.transpose() * tmp_gravity;
+            p_imu->Set_init(gravity_lidar, rot_init);
+            rot_init = rot_init * Lidar_R_wrt_IMU.transpose();
+          } else {
+            p_imu->Set_init(tmp_gravity, rot_init);
+          }
           kf_input.x_.rot = rot_init;
           kf_output.x_.rot = rot_init;
           // kf_input.x_.rot; //.normalize();

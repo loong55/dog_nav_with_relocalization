@@ -245,6 +245,9 @@ def generate_launch_description():
             "autostart": autostart,
             "use_composition": use_composition,
             "use_respawn": use_respawn,
+            "use_point_lio": PythonExpression(
+                ["'", use_point_lio_sequential, "' != 'True'"]
+            ),
         }.items(),
     )
 
