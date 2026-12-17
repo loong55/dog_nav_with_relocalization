@@ -65,8 +65,8 @@ point_lio:
       plane_thr: 0.1                                    # 0.05, the threshold for plane criteria, the smaller, the flatter a plane
       match_s: 81.0
       ivox_grid_resolution: 0.5
-      gravity: [0.0, 0.0, -9.80665]                     # world gravity (ROS Z-up)
-      gravity_init: [0.0, 0.0, -9.80665]                # preknown gravity in the first IMU body frame, use when imu_en is False or start from a non-stationary state
+      gravity: [8.117003093, -5.503061817, -0.030914373]   # 初始 LiDAR 系重力（由 calibrate_gravity.sh 标定）
+      gravity_init: [8.117003093, -5.503061817, -0.030914373] # 初始 LiDAR 系重力（与 gravity 保持一致）
       # Airy LiDAR pose in IMU frame, derived from DIFOP IMU calibration (q, t)
       extrinsic_T: [ 0.004159, 0.004265, -0.004465 ]
       extrinsic_R: [ 0.004743741, -0.999988746, -0.000071313,

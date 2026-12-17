@@ -15,6 +15,8 @@
     <xmacro_define_value name="gimbal_yaw_height" value="0.026" />
     <!-- gimbal_pitch 相对于 gimbal_yaw 的高度差 -->
     <xmacro_define_value name="gimbal_pitch_height" value="0.355" />
+    <!-- 激光雷达离地安装高度 -->
+    <xmacro_define_value name="lidar_height" value="0.456" />
 
     <!--pb2025_sentry_robot model-->
     <model name="pb2025_sentry_robot">
@@ -22,8 +24,9 @@
         <pose>0 0 0.15 0 0 0</pose>
         <xmacro_block name="rm25_example_robot" sticker_type="${global_armor_sticker_type}" chassis_height="${chassis_height}" gimbal_yaw_height="${gimbal_yaw_height}" gimbal_pitch_height="${gimbal_pitch_height}"/>
         <!--livox-->
-        <!-- <xmacro_block name="livox" prefix="front_" parent="gimbal_yaw" pose="0.33611 0.0 0.5 0.0 1.5707 0.6" update_rate="20" samples="1875"/> -->
-        <xmacro_block name="livox" prefix="front_" parent="gimbal_yaw" pose="0.33611 0.0 0.5 0.0 0.0 0.0" update_rate="20" samples="1875"/>
+        <!-- 初始坐标系与机体坐标系对齐后：绕 y 轴 +90°，再绕自身 z 轴 +35°。
+             等价 RPY 为 (pi/2, 55°, pi/2)，即 roll=pi/2, pitch=55*pi/180, yaw=pi/2 -->
+        <xmacro_block name="livox" prefix="front_" parent="gimbal_yaw" pose="0.33611 0.0 ${lidar_height - chassis_height - gimbal_yaw_height} ${pi/2} ${55*pi/180} ${pi/2}" update_rate="20" samples="1875"/>
         <!--industrial camera-->
         <xmacro_block name="industrial_camera" prefix="front_" parent="gimbal_pitch" pose="0.1 0 0.045 0 0 0" update_rate="30" horizontal_fov="1" width="1920" height="1080"/>
 

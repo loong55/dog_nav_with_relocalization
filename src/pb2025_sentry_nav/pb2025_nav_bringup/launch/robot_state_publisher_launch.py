@@ -21,7 +21,7 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 
@@ -55,20 +55,26 @@ def generate_launch_description():
         description="The file name of the robot xmacro to be used",
     )
 
-    bringup_cmd = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(
-                pkg_initial_joint_state_publisher_dir,
-                "launch",
-                "initial_joint_state_publisher_ros2.launch.py",
+    # Keep the nested "use_rviz=False" scoped so it does not override the
+    # caller's use_rviz launch configuration and suppress the caller's RViz.
+    bringup_cmd = GroupAction(
+        [
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(
+                    os.path.join(
+                        pkg_initial_joint_state_publisher_dir,
+                        "launch",
+                        "initial_joint_state_publisher_ros2.launch.py",
+                    )
+                ),
+                launch_arguments={
+                    "namespace": namespace,
+                    "use_sim_time": use_sim_time,
+                    "robot_name": robot_name,
+                    "use_rviz": "False",
+                }.items(),
             )
-        ),
-        launch_arguments={
-            "namespace": namespace,
-            "use_sim_time": use_sim_time,
-            "robot_name": robot_name,
-            "use_rviz": "False",
-        }.items(),
+        ]
     )
 
     # Create the launch description and populate
