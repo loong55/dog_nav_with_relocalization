@@ -18,7 +18,7 @@ source "${SCRIPT_DIR}/install/setup.bash"
 set -u
 
 NAMESPACE="${NAMESPACE:-gydog}"
-WORLD="${1:-${WORLD:-smbu_exp2_20241212}}"
+WORLD="${1:-${WORLD:-2}}"
 if [[ -n "${DISPLAY:-}" || -n "${WAYLAND_DISPLAY:-}" ]]; then
   DEFAULT_USE_RVIZ="True"
 else
