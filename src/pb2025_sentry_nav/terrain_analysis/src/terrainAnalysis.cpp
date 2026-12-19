@@ -50,6 +50,7 @@ bool noDataObstacle = false;
 int noDataBlockSkipNum = 0;
 int minBlockPointNum = 10;
 double vehicleHeight = 1.5;
+double minObstacleHeight = 0.1;
 int voxelPointUpdateThre = 100;
 double voxelTimeUpdateThre = 2.0;
 double minRelZ = -1.5;
@@ -218,6 +219,7 @@ int main(int argc, char ** argv)
   nh->declare_parameter<int>("noDataBlockSkipNum", noDataBlockSkipNum);
   nh->declare_parameter<int>("minBlockPointNum", minBlockPointNum);
   nh->declare_parameter<double>("vehicleHeight", vehicleHeight);
+  nh->declare_parameter<double>("minObstacleHeight", minObstacleHeight);
   nh->declare_parameter<int>("voxelPointUpdateThre", voxelPointUpdateThre);
   nh->declare_parameter<double>("voxelTimeUpdateThre", voxelTimeUpdateThre);
   nh->declare_parameter<double>("minRelZ", minRelZ);
@@ -245,6 +247,7 @@ int main(int argc, char ** argv)
   nh->get_parameter("noDataBlockSkipNum", noDataBlockSkipNum);
   nh->get_parameter("minBlockPointNum", minBlockPointNum);
   nh->get_parameter("vehicleHeight", vehicleHeight);
+  nh->get_parameter("minObstacleHeight", minObstacleHeight);
   nh->get_parameter("voxelPointUpdateThre", voxelPointUpdateThre);
   nh->get_parameter("voxelTimeUpdateThre", voxelTimeUpdateThre);
   nh->get_parameter("minRelZ", minRelZ);
@@ -276,6 +279,8 @@ int main(int argc, char ** argv)
     rclcpp::spin_some(nh);
     if (newlaserCloud) {
       newlaserCloud = false;
+
+      double currentTime = laserCloudTime - systemInitTime;
 
       // terrain voxel roll over
       float terrainVoxelCenX = terrainVoxelSize * terrainVoxelShiftX;
@@ -367,9 +372,15 @@ int main(int argc, char ** argv)
       for (int ind = 0; ind < kTerrainVoxelNum; ind++) {
         if (
           terrainVoxelUpdateNum[ind] >= voxelPointUpdateThre ||
-          laserCloudTime - systemInitTime - terrainVoxelUpdateTime[ind] >= voxelTimeUpdateThre ||
+          currentTime - terrainVoxelUpdateTime[ind] >= voxelTimeUpdateThre ||
           clearingCloud) {
           pcl::PointCloud<pcl::PointXYZI>::Ptr terrainVoxelCloudPtr = terrainVoxelCloud[ind];
+
+          if (terrainVoxelCloudPtr->empty()) {
+            terrainVoxelUpdateNum[ind] = 0;
+            terrainVoxelUpdateTime[ind] = currentTime;
+            continue;
+          }
 
           laserCloudDwz->clear();
           downSizeFilter.setInputCloud(terrainVoxelCloudPtr);
@@ -385,21 +396,35 @@ int main(int argc, char ** argv)
             if (
               point.z - vehicleZ > minRelZ - disRatioZ * dis &&
               point.z - vehicleZ < maxRelZ + disRatioZ * dis &&
-              (laserCloudTime - systemInitTime - point.intensity < decayTime || dis < noDecayDis) &&
+              (currentTime - point.intensity < decayTime || dis < noDecayDis) &&
               !(dis < clearingDis && clearingCloud)) {
               terrainVoxelCloudPtr->push_back(point);
             }
           }
 
           terrainVoxelUpdateNum[ind] = 0;
-          terrainVoxelUpdateTime[ind] = laserCloudTime - systemInitTime;
+          terrainVoxelUpdateTime[ind] = currentTime;
         }
       }
 
+      // Only assemble points that are still fresh. This prevents stale points
+      // (e.g. ground returns captured at a different robot height) from being
+      // used for ground estimation even when their voxel has not been updated yet.
       terrainCloud->clear();
       for (int indX = terrainVoxelHalfWidth - 5; indX <= terrainVoxelHalfWidth + 5; indX++) {
         for (int indY = terrainVoxelHalfWidth - 5; indY <= terrainVoxelHalfWidth + 5; indY++) {
-          *terrainCloud += *terrainVoxelCloud[terrainVoxelWidth * indX + indY];
+          const auto & voxel = terrainVoxelCloud[terrainVoxelWidth * indX + indY];
+          for (const auto & voxelPoint : voxel->points) {
+            float dis = sqrt(
+              (voxelPoint.x - vehicleX) * (voxelPoint.x - vehicleX) +
+              (voxelPoint.y - vehicleY) * (voxelPoint.y - vehicleY));
+            if (
+              voxelPoint.z - vehicleZ > minRelZ - disRatioZ * dis &&
+              voxelPoint.z - vehicleZ < maxRelZ + disRatioZ * dis &&
+              (currentTime - voxelPoint.intensity < decayTime || dis < noDecayDis)) {
+              terrainCloud->push_back(voxelPoint);
+            }
+          }
         }
       }
 
@@ -542,7 +567,6 @@ int main(int argc, char ** argv)
       }
 
       terrainCloudElev->clear();
-      int terrainCloudElevSize = 0;
       for (int i = 0; i < terrainCloudSize; i++) {
         point = terrainCloud->points[i];
         if (point.z - vehicleZ > minRelZ && point.z - vehicleZ < maxRelZ) {
@@ -563,10 +587,10 @@ int main(int argc, char ** argv)
               if (considerDrop) disZ = fabs(disZ);
               int planarPointElevSize = planarPointElev[planarVoxelWidth * indX + indY].size();
               if (disZ >= 0 && disZ < vehicleHeight && planarPointElevSize >= minBlockPointNum) {
+                // Treat returns within the ground noise band as ground (intensity 0)
+                // instead of publishing them as lethal obstacles.
+                point.intensity = (disZ < minObstacleHeight) ? 0.0f : disZ;
                 terrainCloudElev->push_back(point);
-                terrainCloudElev->points[terrainCloudElevSize].intensity = disZ;
-
-                terrainCloudElevSize++;
               }
             }
           }

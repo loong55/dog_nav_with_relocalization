@@ -107,10 +107,10 @@ sensor_scan_generation:
 terrain_analysis:
   ros__parameters:
     scanVoxelSize: 0.05                 # 点云下采样
-    decayTime: 0.5                      # 点云时间差阈值 大于则不会被处理
-    noDecayDis: 0.0                     # 点云距离阈值 小于该阈值不考虑时间差
+    decayTime: 0.2                      # 点云时间差阈值 大于则不会被处理；缩短时间窗，减少机器人跳动时不同高度地面点残留
+    noDecayDis: 0.0                     # 点云距离阈值 小于该阈值不考虑时间差；保持 0，避免车体附近旧点永不过期
     clearingDis: 0.0                    # 该距离外的点会被清除
-    useSorting: True                    # 这个参数开起来就能上坡了；如果 use_sorting,那么就以周围点中的分位点作为地面点，否则以最低点作为地面点；周围其余点相对于地面点的高度作为通过代价，所以对于坡面，有的点的代价是正，有的是负，就相互抵消了；不要与 consider_drop 同时开启，计算上会有冲突
+    useSorting: True                    # 以 3x3 邻域分位点作为地面点，抗低处离群点且可上坡；关闭后以最低点作为地面点，更容易被低噪声点拉低
     quantileZ: 0.2                      # useful if use_sorting is enabled.
     considerDrop: False                 # 考虑凹下去的地面,开启则将相对于地面点的高度取绝对值
     limitGroundLift: False
@@ -128,10 +128,11 @@ terrain_analysis:
     minBlockPointNum: 10
     vehicleHeight: 0.5                  # 小于车辆高度的点才会进行处理
     voxelPointUpdateThre: 100
-    voxelTimeUpdateThre: 1.0
+    voxelTimeUpdateThre: 0.5            # 体素清理周期需与 decayTime 匹配，避免旧点长期驻留
     minRelZ: -1.5                       # min_rel_z 以及 max_rel_z 限制了有效点云点的Z值范围，用于对天花板和地板进行处理
     maxRelZ: 0.5
     disRatioZ: 0.2                      # Z 值的最大最小范围由这两个值决定，但是并不等于这两个值，是有一个比例关系的，距离机器人越远，限定范围就越大，这其中考虑了坡度
+    minObstacleHeight: 0.15             # 距估计地面低于该高度的点视为地面噪声，intensity 置 0，避免误判为障碍
 
 terrain_analysis_ext:
   ros__parameters:
@@ -139,11 +140,11 @@ terrain_analysis_ext:
     decayTime: 0.2
     noDecayDis: 0.0
     clearingDis: 20.0
-    useSorting: true
+    useSorting: true                  # 分位点地面估计 + 有符号高度，避免最低点被噪声拉低及地面点被 fabs 误判为障碍
     quantileZ: 0.2
     vehicleHeight: 1.0
     voxelPointUpdateThre: 100
-    voxelTimeUpdateThre: 2.0
+    voxelTimeUpdateThre: 1.0
     lowerBoundZ: -1.5
     upperBoundZ: 0.5
     disRatioZ: 0.2
@@ -152,6 +153,8 @@ terrain_analysis_ext:
     terrainConnThre: 0.5
     ceilingFilteringThre: 2.0
     localTerrainMapRadius: 4.0
+    minObstacleHeight: 0.15             # 低于该高度按地面处理，避免残留地面点成为障碍
+    localTerrainMapTimeout: 0.5         # 本地 terrain_map 超时后不再合并，防止旧地形残影
 
 fake_vel_transform:
   ros__parameters:
@@ -187,7 +190,7 @@ pointcloud_to_laserscan:
     target_frame: base_footprint
     min_height: -0.5
     max_height: 6.0
-    min_intensity: 0.1
+    min_intensity: 0.15
     max_intensity: 2.0
     angle_min: -3.1415926                   # -M_PI/2
     angle_max: 3.1415926                    # M_PI/2
@@ -413,7 +416,7 @@ local_costmap:
         z_voxels: 16
         min_obstacle_height: 0.0
         max_obstacle_height: 2.0
-        min_obstacle_intensity: 0.1
+        min_obstacle_intensity: 0.15
         max_obstacle_intensity: 2.0
         observation_sources: terrain_map
         terrain_map:
@@ -461,7 +464,7 @@ global_costmap:
         z_voxels: 16
         min_obstacle_height: 0.0
         max_obstacle_height: 2.0
-        min_obstacle_intensity: 0.1
+        min_obstacle_intensity: 0.15
         max_obstacle_intensity: 2.0
         observation_sources: terrain_map_ext
         terrain_map_ext:

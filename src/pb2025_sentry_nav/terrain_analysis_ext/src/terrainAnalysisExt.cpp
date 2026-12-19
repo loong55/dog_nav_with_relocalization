@@ -38,6 +38,7 @@ bool clearingCloud = false;
 bool useSorting = false;
 double quantileZ = 0.25;
 double vehicleHeight = 1.5;
+double minObstacleHeight = 0.1;
 int voxelPointUpdateThre = 100;
 double voxelTimeUpdateThre = 2.0;
 double lowerBoundZ = -1.5;
@@ -48,6 +49,7 @@ double terrainUnderVehicle = -0.75;
 double terrainConnThre = 0.5;
 double ceilingFilteringThre = 2.0;
 double localTerrainMapRadius = 4.0;
+double localTerrainMapTimeout = 1.0;
 
 // terrain voxel parameters
 float terrainVoxelSize = 2.0;
@@ -85,6 +87,7 @@ std::vector<float> planarPointElev[kPlanarVoxelNum];
 std::queue<int> planarVoxelQueue;
 
 double laserCloudTime = 0;
+double terrainCloudLocalTime = 0;
 bool newlaserCloud = false;
 
 double systemInitTime = 0;
@@ -155,6 +158,7 @@ void terrainCloudLocalHandler(
     const sensor_msgs::msg::PointCloud2::ConstSharedPtr terrainCloudLocal2) {
   terrainCloudLocal->clear();
   pcl::fromROSMsg(*terrainCloudLocal2, *terrainCloudLocal);
+  terrainCloudLocalTime = rclcpp::Time(terrainCloudLocal2->header.stamp).seconds();
 }
 
 // joystick callback function
@@ -181,6 +185,7 @@ int main(int argc, char **argv) {
   nh->declare_parameter<bool>("useSorting", useSorting);
   nh->declare_parameter<double>("quantileZ", quantileZ);
   nh->declare_parameter<double>("vehicleHeight", vehicleHeight);
+  nh->declare_parameter<double>("minObstacleHeight", minObstacleHeight);
   nh->declare_parameter<int>("voxelPointUpdateThre", voxelPointUpdateThre);
   nh->declare_parameter<double>("voxelTimeUpdateThre", voxelTimeUpdateThre);
   nh->declare_parameter<double>("lowerBoundZ", lowerBoundZ);
@@ -191,6 +196,7 @@ int main(int argc, char **argv) {
   nh->declare_parameter<double>("terrainConnThre", terrainConnThre);
   nh->declare_parameter<double>("ceilingFilteringThre", ceilingFilteringThre);
   nh->declare_parameter<double>("localTerrainMapRadius", localTerrainMapRadius);
+  nh->declare_parameter<double>("localTerrainMapTimeout", localTerrainMapTimeout);
 
   nh->get_parameter("scanVoxelSize", scanVoxelSize);
   nh->get_parameter("decayTime", decayTime);
@@ -199,6 +205,7 @@ int main(int argc, char **argv) {
   nh->get_parameter("useSorting", useSorting);
   nh->get_parameter("quantileZ", quantileZ);
   nh->get_parameter("vehicleHeight", vehicleHeight);
+  nh->get_parameter("minObstacleHeight", minObstacleHeight);
   nh->get_parameter("voxelPointUpdateThre", voxelPointUpdateThre);
   nh->get_parameter("voxelTimeUpdateThre", voxelTimeUpdateThre);
   nh->get_parameter("lowerBoundZ", lowerBoundZ);
@@ -209,6 +216,7 @@ int main(int argc, char **argv) {
   nh->get_parameter("terrainConnThre", terrainConnThre);
   nh->get_parameter("ceilingFilteringThre", ceilingFilteringThre);
   nh->get_parameter("localTerrainMapRadius", localTerrainMapRadius);
+  nh->get_parameter("localTerrainMapTimeout", localTerrainMapTimeout);
 
   auto subOdometry = nh->create_subscription<nav_msgs::msg::Odometry>(
       "lidar_odometry", 5, odometryHandler);
@@ -245,6 +253,8 @@ int main(int argc, char **argv) {
 
     if (newlaserCloud) {
       newlaserCloud = false;
+
+      double currentTime = laserCloudTime - systemInitTime;
 
       // terrain voxel roll over
       float terrainVoxelCenX = terrainVoxelSize * terrainVoxelShiftX;
@@ -345,11 +355,16 @@ int main(int argc, char **argv) {
 
       for (int ind = 0; ind < kTerrainVoxelNum; ind++) {
         if (terrainVoxelUpdateNum[ind] >= voxelPointUpdateThre ||
-            laserCloudTime - systemInitTime - terrainVoxelUpdateTime[ind] >=
-                voxelTimeUpdateThre ||
+            currentTime - terrainVoxelUpdateTime[ind] >= voxelTimeUpdateThre ||
             clearingCloud) {
           pcl::PointCloud<pcl::PointXYZI>::Ptr terrainVoxelCloudPtr =
               terrainVoxelCloud[ind];
+
+          if (terrainVoxelCloudPtr->empty()) {
+            terrainVoxelUpdateNum[ind] = 0;
+            terrainVoxelUpdateTime[ind] = currentTime;
+            continue;
+          }
 
           laserCloudDwz->clear();
           downSizeFilter.setInputCloud(terrainVoxelCloudPtr);
@@ -363,8 +378,7 @@ int main(int argc, char **argv) {
                              (point.y - vehicleY) * (point.y - vehicleY));
             if (point.z - vehicleZ > lowerBoundZ - disRatioZ * dis &&
                 point.z - vehicleZ < upperBoundZ + disRatioZ * dis &&
-                (laserCloudTime - systemInitTime - point.intensity <
-                     decayTime ||
+                (currentTime - point.intensity < decayTime ||
                  dis < noDecayDis) &&
                 !(dis < clearingDis && clearingCloud)) {
               terrainVoxelCloudPtr->push_back(point);
@@ -372,16 +386,29 @@ int main(int argc, char **argv) {
           }
 
           terrainVoxelUpdateNum[ind] = 0;
-          terrainVoxelUpdateTime[ind] = laserCloudTime - systemInitTime;
+          terrainVoxelUpdateTime[ind] = currentTime;
         }
       }
 
+      // Only assemble fresh points so stale returns do not pollute the ground
+      // height estimate or the outgoing terrain map.
       terrainCloud->clear();
       for (int indX = terrainVoxelHalfWidth - 10;
            indX <= terrainVoxelHalfWidth + 10; indX++) {
         for (int indY = terrainVoxelHalfWidth - 10;
              indY <= terrainVoxelHalfWidth + 10; indY++) {
-          *terrainCloud += *terrainVoxelCloud[terrainVoxelWidth * indX + indY];
+          const auto & voxel = terrainVoxelCloud[terrainVoxelWidth * indX + indY];
+          for (const auto & voxelPoint : voxel->points) {
+            float dis = sqrt(
+                (voxelPoint.x - vehicleX) * (voxelPoint.x - vehicleX) +
+                (voxelPoint.y - vehicleY) * (voxelPoint.y - vehicleY));
+            if (voxelPoint.z - vehicleZ > lowerBoundZ - disRatioZ * dis &&
+                voxelPoint.z - vehicleZ < upperBoundZ + disRatioZ * dis &&
+                (currentTime - voxelPoint.intensity < decayTime ||
+                 dis < noDecayDis)) {
+              terrainCloud->push_back(voxelPoint);
+            }
+          }
         }
       }
 
@@ -501,7 +528,6 @@ int main(int argc, char **argv) {
 
       // compute terrain map beyond localTerrainMapRadius
       terrainCloudElev->clear();
-      int terrainCloudElevSize = 0;
       for (int i = 0; i < terrainCloudSize; i++) {
         point = terrainCloud->points[i];
         float dis = sqrt((point.x - vehicleX) * (point.x - vehicleX) +
@@ -526,29 +552,32 @@ int main(int argc, char **argv) {
           if (indX >= 0 && indX < planarVoxelWidth && indY >= 0 &&
               indY < planarVoxelWidth) {
             int ind = planarVoxelWidth * indX + indY;
-            float disZ = fabs(point.z - planarVoxelElev[ind]);
-            if (disZ < vehicleHeight &&
+            // Use signed height: points below the estimated ground are ground
+            // noise, not obstacles (fabs used to turn them into false positives).
+            float disZ = point.z - planarVoxelElev[ind];
+            if (disZ >= 0.0f && disZ < vehicleHeight &&
                 (planarVoxelConn[ind] == 2 || !checkTerrainConn)) {
+              point.intensity = (disZ < minObstacleHeight) ? 0.0f : disZ;
               terrainCloudElev->push_back(point);
-              terrainCloudElev->points[terrainCloudElevSize].x = point.x;
-              terrainCloudElev->points[terrainCloudElevSize].y = point.y;
-              terrainCloudElev->points[terrainCloudElevSize].z = point.z;
-              terrainCloudElev->points[terrainCloudElevSize].intensity = disZ;
-
-              terrainCloudElevSize++;
             }
           }
         }
       }
 
-      // merge in local terrain map within localTerrainMapRadius
-      int terrainCloudLocalSize = terrainCloudLocal->points.size();
-      for (int i = 0; i < terrainCloudLocalSize; i++) {
-        point = terrainCloudLocal->points[i];
-        float dis = sqrt((point.x - vehicleX) * (point.x - vehicleX) +
-                         (point.y - vehicleY) * (point.y - vehicleY));
-        if (dis <= localTerrainMapRadius) {
-          terrainCloudElev->push_back(point);
+      // merge in local terrain map within localTerrainMapRadius, but ignore a
+      // frozen/stale local map if terrain_analysis stopped updating.
+      bool localTerrainMapFresh =
+          terrainCloudLocalTime > 0.0 &&
+          fabs(laserCloudTime - terrainCloudLocalTime) <= localTerrainMapTimeout;
+      if (localTerrainMapFresh) {
+        int terrainCloudLocalSize = terrainCloudLocal->points.size();
+        for (int i = 0; i < terrainCloudLocalSize; i++) {
+          point = terrainCloudLocal->points[i];
+          float dis = sqrt((point.x - vehicleX) * (point.x - vehicleX) +
+                           (point.y - vehicleY) * (point.y - vehicleY));
+          if (dis <= localTerrainMapRadius) {
+            terrainCloudElev->push_back(point);
+          }
         }
       }
 
