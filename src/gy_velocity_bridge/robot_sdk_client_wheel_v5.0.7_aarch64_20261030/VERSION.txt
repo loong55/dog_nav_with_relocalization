@@ -1,0 +1,5 @@
+Package: robot_sdk_client_wheel_v5.0.7_aarch64_20261030
+SDK Version: 5.0.7
+Arch: aarch64
+Build Time: 2026-10-30 03:27:45
+Contents: binary SDK (no implementation source)

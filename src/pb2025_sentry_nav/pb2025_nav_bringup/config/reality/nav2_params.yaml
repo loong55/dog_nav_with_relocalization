@@ -162,7 +162,7 @@ fake_vel_transform:
     input_cmd_vel_topic: "cmd_vel_nav2_result"
     output_cmd_vel_topic: "cmd_vel"
     cmd_spin_topic: "cmd_spin"
-    init_spin_speed: 3.14
+    init_spin_speed: 0.0
 
 small_gicp_relocalization:
   ros__parameters:
@@ -352,16 +352,16 @@ controller_server:
       stateful: True
       plugin: "nav2_controller::SimpleGoalChecker"
       xy_goal_tolerance: 0.15
-      yaw_goal_tolerance: 6.28
+      yaw_goal_tolerance: 0.15  # 别用 6.28，太宽会让姿态误差几乎不受约束
     FollowPath:
       plugin: "pb_omni_pid_pursuit_controller::OmniPidPursuitController"
       translation_kp: 3.0
       translation_ki: 0.1
       translation_kd: 0.3
-      enable_rotation: false
+      enable_rotation: true   # 关键开关，必须开
       rotation_kp: 3.0
-      rotation_ki: 0.1
-      rotation_kd: 0.3
+      rotation_ki: 0.0         # 先从 0 开始更稳，后续再加
+      rotation_kd: 0.0
       transform_tolerance: 0.1
       min_max_sum_error: 1.0
       lookahead_dist: 2.0
@@ -370,7 +370,7 @@ controller_server:
       min_lookahead_dist: 0.5
       max_lookahead_dist: 1.0
       use_interpolation: false
-      use_rotate_to_heading: false
+      use_rotate_to_heading: true   # 建议开，便于先对齐航向（可再调）
       use_rotate_to_heading_treshold: 0.1
       min_approach_linear_velocity: 0.5
       approach_velocity_scaling_dist: 1.0

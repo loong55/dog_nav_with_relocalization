@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<launch>
+
+  <!-- ROS 2 输入与发送周期。默认使用绝对话题名，节点命名空间不会改变它。 -->
+  <arg name="mode" default="dry_run"/>
+  <arg name="input_topic" default="/gydog/cmd_vel"/>
+  <arg name="input_type" default="Twist"/>
+  <arg name="reliability" default="reliable"/>
+  <arg name="period_ms" default="50"/>
+  <!-- 当前 /gydog/cmd_vel 约 5.5 Hz，最大间隔约 370 ms；450 ms 为现场初值，按回调接收时间判断。 -->
+  <arg name="timeout_ms" default="450"/>
+  <arg name="mock_control" default="true"/>
+
+  <!-- 速度上限。前后和横向用 m/s，偏航用 rad/s。可以收紧，不能放宽项目边界。 -->
+  <arg name="max_forward" default="1.49"/>
+  <arg name="max_reverse" default="0.49"/>
+  <arg name="max_lateral" default="0.4"/>
+  <arg name="max_wz" default="0.5"/>
+
+  <!-- 正常超限等比例缩放。任一原始轴超过异常基准（前2.5、后1.0、横0.4、转0.5）的这个倍数则拒绝，范围 [1,2]。 -->
+  <arg name="gross_factor" default="2.0"/>
+  <arg name="retry_stop" default="true"/>
+
+  <!-- 默认 off 直接采用 Nav2 angular.z。旧控制器仅在显式选择 velocity 或 odom 时启用。死区用 rad，增速用 rad/s²。 -->
+  <arg name="yaw_mode" default="off"/>
+  <arg name="yaw_follow_reverse" default="false"/>
+  <arg name="yaw_kp" default="0.8"/>
+  <arg name="yaw_min_speed" default="0.05"/>
+  <arg name="yaw_deadband" default="0.06"/>
+  <arg name="yaw_max_rate" default="0.35"/>
+  <arg name="yaw_rise" default="1.0"/>
+
+  <!-- odom 模式下需明确填写已核实的机身里程计话题。 -->
+  <arg name="yaw_odom_topic" default=""/>
+  <arg name="yaw_odom_timeout_ms" default="150"/>
+  <arg name="stop_on_feedback_loss" default="true"/>
+
+  <node pkg="gy_velocity_bridge" exec="velocity_bridge" output="screen">
+    <param name="mode" type="str" value="$(var mode)"/>
+    <param name="input_topic" type="str" value="$(var input_topic)"/>
+    <param name="input_type" type="str" value="$(var input_type)"/>
+    <param name="reliability" type="str" value="$(var reliability)"/>
+    <param name="period_ms" type="int" value="$(var period_ms)"/>
+    <param name="timeout_ms" type="int" value="$(var timeout_ms)"/>
+    <param name="mock_control" type="bool" value="$(var mock_control)"/>
+    <param name="max_forward" type="float" value="$(var max_forward)"/>
+    <param name="max_reverse" type="float" value="$(var max_reverse)"/>
+    <param name="max_lateral" type="float" value="$(var max_lateral)"/>
+    <param name="max_wz" type="float" value="$(var max_wz)"/>
+    <param name="gross_factor" type="float" value="$(var gross_factor)"/>
+    <param name="retry_stop" type="bool" value="$(var retry_stop)"/>
+    <param name="yaw_mode" type="str" value="$(var yaw_mode)"/>
+    <param name="yaw_follow_reverse" type="bool" value="$(var yaw_follow_reverse)"/>
+    <param name="yaw_kp" type="float" value="$(var yaw_kp)"/>
+    <param name="yaw_min_speed" type="float" value="$(var yaw_min_speed)"/>
+    <param name="yaw_deadband" type="float" value="$(var yaw_deadband)"/>
+    <param name="yaw_max_rate" type="float" value="$(var yaw_max_rate)"/>
+    <param name="yaw_rise" type="float" value="$(var yaw_rise)"/>
+    <param name="yaw_odom_topic" type="str" value="$(var yaw_odom_topic)"/>
+    <param name="yaw_odom_timeout_ms" type="int" value="$(var yaw_odom_timeout_ms)"/>
+    <param name="stop_on_feedback_loss" type="bool" value="$(var stop_on_feedback_loss)"/>
+  </node>
+</launch>
