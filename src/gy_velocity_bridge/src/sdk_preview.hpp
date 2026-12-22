@@ -5,17 +5,15 @@ namespace gy {
 // Project limits, not a vendor capability guarantee. Zero disables an axis. Never round small inputs up.
 constexpr bool in_move_range(Velocity v) {
   return v.lateral > -0.4 && v.lateral < 0.4 &&
-         v.yaw > -0.5 && v.yaw < 0.5 &&
-         (v.forward == 0 || (v.forward >= 0.2 && v.forward <= 1.49) ||
-          (v.forward >= -0.49 && v.forward <= -0.2));
+         v.yaw >= -.85 && v.yaw <= .85 && v.forward > -.5 && v.forward < 1.5;
 }
 
 // Operator bounds may tighten but never extend the project envelope.
 struct SpeedLimits {
-  double forward = 1.49, reverse = 0.49, lateral = .4, yaw = .5;
+  double forward = 1.5, reverse = 0.5, lateral = .4, yaw = .85;
   constexpr bool valid() const {
-    return forward >= 0 && forward <= 1.49 && reverse >= 0 && reverse <= 0.49 &&
-           lateral >= 0 && lateral <= .4 && yaw >= 0 && yaw <= .5;
+    return forward >= 0 && forward <= 1.5 && reverse >= 0 && reverse <= 0.5 &&
+           lateral >= 0 && lateral <= .4 && yaw >= 0 && yaw <= .85;
   }
   constexpr bool permits(Velocity v) const {
     return in_move_range(v) && v.forward <= forward && v.forward >= -reverse &&

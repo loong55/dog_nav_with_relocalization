@@ -12,12 +12,18 @@
   <arg name="mock_control" default="true"/>
 
   <!-- 速度上限。前后和横向用 m/s，偏航用 rad/s。可以收紧，不能放宽项目边界。 -->
-  <arg name="max_forward" default="1.49"/>
-  <arg name="max_reverse" default="0.49"/>
+  <arg name="max_forward" default="1.5"/>
+  <arg name="max_reverse" default="0.5"/>
   <arg name="max_lateral" default="0.4"/>
-  <arg name="max_wz" default="0.5"/>
+  <arg name="max_wz" default="0.85"/>
 
-  <!-- 正常超限等比例缩放。任一原始轴超过异常基准（前2.5、后1.0、横0.4、转0.5）的这个倍数则拒绝，范围 [1,2]。 -->
+  <!-- ros 输入 X 前进 Y 横移。仅在上游已转换成四足 X 横移 Y 前进时用 sdk。 -->
+  <arg name="input_axes" default="ros"/>
+  <!-- 转动时两平移分量绝对值都不超过该值才清零，0 只接受精确原地转。 -->
+  <arg name="spin_xy_epsilon" default="0.01"/>
+  <!-- 现场连续区间。旧固件要求前后非零至少 0.2 时设 0.2，仅置零不抬速。 -->
+  <arg name="min_forward_abs" default="0.0"/>
+  <!-- 正常超限同比缩放。异常数据拒绝阈值为前 2.5、后 1、横 2.5、转 5 乘以下系数 [1,2]。 -->
   <arg name="gross_factor" default="2.0"/>
   <arg name="retry_stop" default="true"/>
 
@@ -47,6 +53,9 @@
     <param name="max_reverse" type="float" value="$(var max_reverse)"/>
     <param name="max_lateral" type="float" value="$(var max_lateral)"/>
     <param name="max_wz" type="float" value="$(var max_wz)"/>
+    <param name="input_axes" type="str" value="$(var input_axes)"/>
+    <param name="spin_xy_epsilon" type="float" value="$(var spin_xy_epsilon)"/>
+    <param name="min_forward_abs" type="float" value="$(var min_forward_abs)"/>
     <param name="gross_factor" type="float" value="$(var gross_factor)"/>
     <param name="retry_stop" type="bool" value="$(var retry_stop)"/>
     <param name="yaw_mode" type="str" value="$(var yaw_mode)"/>

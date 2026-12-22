@@ -78,7 +78,8 @@ int main() {
 
   {
     Mock replay;
-    Session<Mock> run(replay, 200ms, {}, .05, cfg);
+    Limits legacy; legacy.min_forward_abs = .2;
+    Session<Mock> run(replay, 200ms, legacy, .05, cfg);
     auto push = [&](Velocity v) {
       run.receive(v,t);
       CHECK(run.check_control());

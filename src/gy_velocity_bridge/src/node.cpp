@@ -1,4 +1,5 @@
 #include "runtime.hpp"
+#include "diagnostics.hpp"
 #include <std_srvs/srv/trigger.hpp>
 #include <geometry_msgs/msg/twist.hpp>
 #include <geometry_msgs/msg/twist_stamped.hpp>
@@ -94,12 +95,17 @@ class VelocityNode final : public rclcpp::Node {
     settings_.timeout = std::chrono::milliseconds(
         declare_parameter<int64_t>("timeout_ms", 450, fixed));
     auto &l = settings_.limits;
+    const auto axes = declare_parameter<std::string>("input_axes", "ros", fixed);
+    if (axes != "ros" && axes != "sdk") throw std::invalid_argument("input_axes must be ros or sdk");
+    sdk_axes_ = axes == "sdk";
+    l.spin_xy_epsilon = declare_parameter<double>("spin_xy_epsilon", .01, fixed);
+    l.min_forward_abs = declare_parameter<double>("min_forward_abs", 0., fixed);
     l.gross_factor = declare_parameter<double>("gross_factor", 2., fixed);
     l.retry_stop = declare_parameter<bool>("retry_stop", true, fixed);
-    l.caps.forward = declare_parameter<double>("max_forward", 1.49, fixed);
-    l.caps.reverse = declare_parameter<double>("max_reverse", 0.49, fixed);
+    l.caps.forward = declare_parameter<double>("max_forward", 1.5, fixed);
+    l.caps.reverse = declare_parameter<double>("max_reverse", 0.5, fixed);
     l.caps.lateral = declare_parameter<double>("max_lateral", 0.4, fixed);
-    l.caps.yaw = declare_parameter<double>("max_wz", 0.5, fixed);
+    l.caps.yaw = declare_parameter<double>("max_wz", 0.85, fixed);
     auto &y = settings_.yaw;
     const auto yaw_mode = declare_parameter<std::string>(
         "yaw_mode", "off", fixed);
@@ -118,6 +124,10 @@ class VelocityNode final : public rclcpp::Node {
         declare_parameter<int64_t>("yaw_odom_timeout_ms", 150, fixed));
     const auto odom_topic = declare_parameter<std::string>("yaw_odom_topic", "", fixed);
     validate(settings_);
+    diagnostics_ = std::make_unique<Diagnostics>(*this, mode, axes);
+    timer_ = create_wall_timer(std::chrono::milliseconds(20), [this] {
+      diagnostics_->drain();
+    });
     reset_ = create_service<std_srvs::srv::Trigger>("~/reset_fault",
         [this](std_srvs::srv::Trigger::Request::SharedPtr,
                std_srvs::srv::Trigger::Response::SharedPtr response) {
@@ -126,7 +136,7 @@ class VelocityNode final : public rclcpp::Node {
               ? "Reset queued. Wait for RESET OK before resuming."
               : "Not resettable: check fault, stop acknowledgement and idle input.";
         });
-    RCLCPP_INFO_STREAM(get_logger(), "GY 0.8.0 limits forward/reverse/lateral/wz="
+    RCLCPP_INFO_STREAM(get_logger(), "GY 0.9.0 limits forward/reverse/lateral/wz="
         << l.caps.forward << "/" << l.caps.reverse << "/" << l.caps.lateral << "/"
         << l.caps.yaw << " gross_factor=" << l.gross_factor
         << " retry=" << l.retry_stop << " yaw_kp=" << y.kp << " yaw_max_rate=" << y.max_rate);
@@ -151,15 +161,15 @@ class VelocityNode final : public rclcpp::Node {
     using geometry_msgs::msg::TwistStamped;
     if (type == "Twist") {
       sub_ = create_subscription<Twist>(topic, qos, [this](Twist::ConstSharedPtr m) {
-        box_.receive(extract(*m));
+        accept(*m);
       });
     } else if (type == "TwistStamped") {
       sub_ = create_subscription<TwistStamped>(topic, qos, [this](TwistStamped::ConstSharedPtr m) {
-        box_.receive(extract(m->twist));
+        accept(m->twist);
       });
     } else throw std::invalid_argument("input_type must be Twist or TwistStamped");
     RCLCPP_INFO_STREAM(get_logger(), "mode=" << mode << " yaw_mode=" << yaw_mode
-        << " topic=" << sub_->get_topic_name()
+        << " input_axes=" << axes << " topic=" << sub_->get_topic_name()
         << " type=" << type << " qos=" << reliability << " volatile depth=1 period_ms="
         << settings_.period.count() << " timeout_ms=" << settings_.timeout.count());
   }
@@ -173,7 +183,7 @@ class VelocityNode final : public rclcpp::Node {
         failed_ = !run_loop(out, box_, settings_, [] { return rclcpp::ok(); }, [this] {
           RCLCPP_INFO(get_logger(), "[%s] READY | Waiting for CMD on %s",
                       settings_.hardware ? "SDK" : "DRY RUN", sub_->get_topic_name());
-        });
+        }, &diagnostics_->queue);
       } catch (const std::exception &e) {
         std::fprintf(stderr, "bridge worker: %s\n", e.what());
         failed_ = true;
@@ -187,9 +197,18 @@ class VelocityNode final : public rclcpp::Node {
   void stop() {
     box_.close();
     if (worker_.joinable()) worker_.join();
+    if (rclcpp::ok()) diagnostics_->drain(256);
   }
 
  private:
+  void accept(const geometry_msgs::msg::Twist &msg) {
+    const auto ns = wall_ns();
+    box_.receive(extract(msg, sdk_axes_), ns);
+    diagnostics_->raw(msg, ns);
+  }
+  std::unique_ptr<Diagnostics> diagnostics_;
+  rclcpp::TimerBase::SharedPtr timer_;
+  bool sdk_axes_ = false;
   Settings settings_;
   Mailbox box_;
   rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr reset_;

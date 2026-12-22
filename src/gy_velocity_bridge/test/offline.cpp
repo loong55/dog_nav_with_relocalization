@@ -154,7 +154,7 @@ constexpr bool preview_checks()
   if (sdk.moves != 4 || sdk.stops != 2 || sdk.state != State::expired)
     return false;
   input(.2, 0, 0);
-  input(.1, 0, 0);
+  input(1.5, 0, 0);
   if (sdk.moves != 5 || sdk.stops != 3 || sdk.state != State::out_of_range)
     return false;
   input(.3, 0, 0);
@@ -170,7 +170,7 @@ constexpr bool preview_checks()
 }
 static_assert(preview_checks(), "SDK preview checks failed");
 static_assert(!gy::in_move_range({2.501, 0, 0}) && !gy::in_move_range({-1.001, 0, 0}) &&
-              !gy::in_move_range({0, .4, 0}) && !gy::in_move_range({0, 0, -.5}));
+              !gy::in_move_range({0, .4, 0}) && gy::in_move_range({0, 0, -.85}) && !gy::in_move_range({0,0,.851}));
 
 int main()
 {

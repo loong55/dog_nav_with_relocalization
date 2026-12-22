@@ -5,9 +5,10 @@ set -eo pipefail
 MODE="sdk"
 SDK_ROOT="$(dirname "$(readlink -f "$0")")/robot_sdk_client_wheel_v5.0.7_aarch64_20261030"
 
+if [[ ${1:-} == --dry-run ]]; then MODE="dry_run"; shift; fi
 arg="${1:-}"
-shift "$#"
 fail() { echo "[GY] $*" >&2; exit 1; }
+[[ "$#" -le 1 ]] || fail "用法 bash start.sh [--dry-run] [--rebuild]"
 case "$MODE" in
   dry_run) SDK_ROOT="" ;;
   sdk) [[ -f "$SDK_ROOT/VERSION.txt" ]] || fail "请检查 SDK_ROOT 路径 $SDK_ROOT" ;;
@@ -19,13 +20,13 @@ cd "$(dirname "$(readlink -f "$0")")"
   fail "请把整个包放到工作空间的 src/gy_velocity_bridge 下"
 cd ../..
 exec 9>"$HOME/.gy06.lock"
-flock -n 9 || fail "无法取得启动锁，请检查是否已运行 GY 0.8"
+flock -n 9 || fail "无法取得启动锁，请检查是否已运行 GY 0.9"
 echo "[GY] 工作空间 $PWD | 模式 $MODE"
 source /opt/ros/humble/setup.bash
 built=no
 case "$arg" in
   ""|--rebuild) ;;
-  *) fail "用法 bash start.sh [--rebuild]" ;;
+  *) fail "用法 bash start.sh [--dry-run] [--rebuild]" ;;
 esac
 pkg=gy_velocity_bridge
 layout=()
@@ -34,7 +35,7 @@ if [[ -f install/.colcon_install_layout && $(cat install/.colcon_install_layout)
   layout+=(--merge-install)
   prefix="$PWD/install"
 fi
-marker="$PWD/build/$pkg/.gy08_ready"
+marker="$PWD/build/$pkg/.gy09_ready"
 bin="$prefix/lib/$pkg"
 key="$prefix|$SDK_ROOT"
 ready() {

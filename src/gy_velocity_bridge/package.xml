@@ -1,11 +1,12 @@
 <?xml version="1.0"?>
 <package format="3">
   <name>gy_velocity_bridge</name>
-  <version>0.8.0</version>
+  <version>0.9.0</version>
   <description>ROS 2 velocity bridge with default dry run and optional wheel SDK 5.0.7</description>
   <maintainer email="maintainer@example.invalid">GY</maintainer>
   <license>TODO</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>std_msgs</depend>
   <depend>std_srvs</depend>
   <depend>rclcpp</depend>
   <depend>geometry_msgs</depend>
@@ -14,6 +15,7 @@
   <exec_depend>ros2launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>launch_xml</exec_depend>
+  <test_depend>rclpy</test_depend>
   <test_depend>python3</test_depend>
   <export><build_type>ament_cmake</build_type></export>
 </package>

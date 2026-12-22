@@ -10,7 +10,8 @@ struct Velocity {
 };
 
 template <class Twist>
-constexpr Velocity extract(const Twist &msg) {
+constexpr Velocity extract(const Twist &msg, bool sdk_axes = false) {
+  if (sdk_axes) return {msg.linear.y, msg.linear.x, msg.angular.z};
   return {msg.linear.x, msg.linear.y, msg.angular.z};
 }
 

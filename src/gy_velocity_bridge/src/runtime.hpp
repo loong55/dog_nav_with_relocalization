@@ -1,5 +1,6 @@
 #pragma once
 #include "backend.hpp"
+#include "trace_queue.hpp"
 #include "session.hpp"
 #include <atomic>
 #include <condition_variable>
@@ -15,14 +16,15 @@ struct Sample {
   Clock::time_point stamp{};
   bool fresh = false;
   Heading at_input{}, current{};
+  int64_t input_ns = 0;
 };
 
 // One-slot mailbox. Never hold this lock while waiting for the SDK.
 class Mailbox {
  public:
-  void receive(Velocity v) {
+  void receive(Velocity v, int64_t input_ns = 0) {
     std::lock_guard<std::mutex> lock(mutex_);
-    latest_ = {v, Clock::now(), true, pose_, {}};
+    latest_ = {v, Clock::now(), true, pose_, {}, input_ns};
   }
   void heading(double x, double y, double z, double w) {
     std::lock_guard<std::mutex> lock(mutex_);
@@ -100,6 +102,9 @@ inline void validate(const Settings &s) {
     throw std::invalid_argument("yaw_max_rate must not exceed max_wz");
   if (s.hardware && s.yaw.use_odom && !s.yaw.stop_on_feedback_loss)
     throw std::invalid_argument("sdk odom mode requires stop_on_feedback_loss");
+  if (!(s.limits.spin_xy_epsilon >= 0 && s.limits.spin_xy_epsilon <= .05 &&
+        s.limits.min_forward_abs >= 0 && s.limits.min_forward_abs <= .2))
+    throw std::invalid_argument("require spin_xy_epsilon in [0,.05], min_forward_abs in [0,.2]");
   if (!(s.limits.gross_factor >= 1 && s.limits.gross_factor <= 2))
     throw std::invalid_argument("gross_factor must be within [1,2]");
   if (s.period.count() <= 0 || s.period >= s.timeout || s.timeout.count() > 60000)
@@ -109,13 +114,14 @@ inline void validate(const Settings &s) {
 // All SDK calls, including init and destruction, belong to the worker.
 template<class Output, class Running>
 bool run_loop(Output &out, Mailbox &box, const Settings &s, Running running,
-              std::function<void()> ready = {}) {
+              std::function<void()> ready = {}, TraceSink *trace = nullptr) {
   validate(s);
   const int rc = out.init();
+  if (trace) trace->record({Action::init, rc ? State::fault : State::waiting, -1, rc});
   if (rc != 0) throw std::runtime_error("SDK init failed: " + std::to_string(rc));
   for (;;) {
     Session<Output> session(out, s.timeout, s.limits,
-                            std::chrono::duration<double>(s.period).count(), s.yaw);
+                            std::chrono::duration<double>(s.period).count(), s.yaw, trace);
     bool had_control = !s.hardware;
     bool lost_control = false;
     try {
@@ -135,7 +141,7 @@ bool run_loop(Output &out, Mailbox &box, const Settings &s, Running running,
         }
         // Drop inputs received before first confirmed grant or during a loss.
         if (control && had_control) {
-          if (sample.fresh) session.receive(sample.v, sample.stamp, sample.at_input);
+          if (sample.fresh) session.receive(sample.v, sample.stamp, sample.at_input, sample.input_ns);
           session.tick(Clock::now(), sample.current);
         }
         had_control = control;
@@ -151,14 +157,20 @@ bool run_loop(Output &out, Mailbox &box, const Settings &s, Running running,
     session.finish();
     if (!session.move_failed()) return !session.failed() && !lost_control;
     box.lock_motion(!session.active());
+    auto next_locked_report = Clock::now();
     std::fprintf(stderr, "FAULT_LOCKED: Move failed. %s\n",
         session.active() ? "STOP UNCONFIRMED. Manual intervention required; reset disabled."
                          : "Verify standstill, stop navigation, then request ~/reset_fault.");
     while (running() && !box.closed()) {
+      if (trace && Clock::now() >= next_locked_report) {
+        trace->record({Action::locked, State::move_failed});
+        next_locked_report = Clock::now() + std::chrono::seconds(1);
+      }
       if (box.consume_reset()) {
         bool authorized = false;
         try { authorized = out.GetSdkSwitch() == 1; } catch (...) {}
         if (box.unlock_after_check(authorized)) {
+          if (trace) trace->record({Action::reset, State::waiting, 1});
           std::fprintf(stderr, "RESET OK: waiting for fresh CMD\n");
           break;
         }
