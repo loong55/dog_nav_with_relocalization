@@ -159,6 +159,8 @@ def generate_launch_description():
             "autostart": autostart,
             "use_composition": use_composition,
             "use_respawn": use_respawn,
+            "use_fake_vel_transform": "false",
+            "nav2_cmd_vel_output": "cmd_vel",
             # Point-LIO subscribes to the robot dog's /rslidar_points and
             # /rslidar_imu_data directly, so no LiDAR driver is launched here.
             "use_point_lio": "True",

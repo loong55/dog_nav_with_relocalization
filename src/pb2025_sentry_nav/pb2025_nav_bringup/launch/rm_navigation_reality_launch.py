@@ -245,6 +245,8 @@ def generate_launch_description():
             "autostart": autostart,
             "use_composition": use_composition,
             "use_respawn": use_respawn,
+            "use_fake_vel_transform": "false",
+            "nav2_cmd_vel_output": "cmd_vel",
             "use_point_lio": PythonExpression(
                 ["'", use_point_lio_sequential, "' != 'True'"]
             ),

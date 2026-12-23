@@ -51,6 +51,8 @@ def generate_launch_description():
     use_respawn = LaunchConfiguration("use_respawn")
     log_level = LaunchConfiguration("log_level")
     use_point_lio = LaunchConfiguration("use_point_lio")
+    use_fake_vel_transform = LaunchConfiguration("use_fake_vel_transform")
+    nav2_cmd_vel_output = LaunchConfiguration("nav2_cmd_vel_output")
 
     # Create our own temporary YAML files that include substitutions
     param_substitutions = {"use_sim_time": use_sim_time, "yaml_filename": map_yaml_file}
@@ -143,6 +145,18 @@ def generate_launch_description():
         description="Whether to start the built-in Point-LIO node",
     )
 
+    declare_use_fake_vel_transform_cmd = DeclareLaunchArgument(
+        "use_fake_vel_transform",
+        default_value="true",
+        description="Start fake_vel_transform when robot base frame rotates relative to chassis",
+    )
+
+    declare_nav2_cmd_vel_output_cmd = DeclareLaunchArgument(
+        "nav2_cmd_vel_output",
+        default_value="cmd_vel_nav2_result",
+        description="Output topic of nav2 velocity commands, before fake_vel_transform if enabled",
+    )
+
     # Specify the actions
     bringup_cmd_group = GroupAction(
         [
@@ -203,6 +217,8 @@ def generate_launch_description():
                     "use_composition": use_composition,
                     "use_respawn": use_respawn,
                     "container_name": "nav2_container",
+                    "use_fake_vel_transform": use_fake_vel_transform,
+                    "nav2_cmd_vel_output": nav2_cmd_vel_output,
                 }.items(),
             ),
         ]
@@ -227,6 +243,8 @@ def generate_launch_description():
     ld.add_action(declare_use_respawn_cmd)
     ld.add_action(declare_log_level_cmd)
     ld.add_action(declare_use_point_lio_cmd)
+    ld.add_action(declare_use_fake_vel_transform_cmd)
+    ld.add_action(declare_nav2_cmd_vel_output_cmd)
 
     # Add the actions to launch all of the navigation nodes
     ld.add_action(bringup_cmd_group)

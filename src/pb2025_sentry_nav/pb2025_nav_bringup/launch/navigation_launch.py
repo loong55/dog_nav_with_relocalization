@@ -38,6 +38,8 @@ def generate_launch_description():
     container_name_full = (namespace, "/", container_name)
     use_respawn = LaunchConfiguration("use_respawn")
     log_level = LaunchConfiguration("log_level")
+    use_fake_vel_transform = LaunchConfiguration("use_fake_vel_transform")
+    nav2_cmd_vel_output = LaunchConfiguration("nav2_cmd_vel_output")
 
     lifecycle_nodes = [
         "controller_server",
@@ -114,6 +116,18 @@ def generate_launch_description():
         "log_level", default_value="info", description="log level"
     )
 
+    declare_use_fake_vel_transform_cmd = DeclareLaunchArgument(
+        "use_fake_vel_transform",
+        default_value="true",
+        description="Start fake_vel_transform when robot base frame rotates relative to chassis",
+    )
+
+    declare_nav2_cmd_vel_output_cmd = DeclareLaunchArgument(
+        "nav2_cmd_vel_output",
+        default_value="cmd_vel_nav2_result",
+        description="Output topic of nav2 velocity commands, before fake_vel_transform if enabled",
+    )
+
     start_terrain_analysis_cmd = Node(
         package="terrain_analysis",
         executable="terrainAnalysis",
@@ -163,6 +177,7 @@ def generate_launch_description():
                 package="fake_vel_transform",
                 executable="fake_vel_transform_node",
                 name="fake_vel_transform",
+                condition=IfCondition(use_fake_vel_transform),
                 output="screen",
                 respawn=use_respawn,
                 respawn_delay=2.0,
@@ -220,7 +235,7 @@ def generate_launch_description():
                 parameters=[configured_params],
                 arguments=["--ros-args", "--log-level", log_level],
                 remappings=[
-                    ("cmd_vel", "cmd_vel_nav2_result"),  # remap output
+                    ("cmd_vel", nav2_cmd_vel_output),  # remap output
                 ],
             ),
             Node(
@@ -244,7 +259,7 @@ def generate_launch_description():
                 arguments=["--ros-args", "--log-level", log_level],
                 remappings=[
                     ("cmd_vel", "cmd_vel_controller"),  # remap input
-                    ("cmd_vel_smoothed", "cmd_vel_nav2_result"),  # remap output
+                    ("cmd_vel_smoothed", nav2_cmd_vel_output),  # remap output
                 ],
             ),
             Node(
@@ -282,6 +297,7 @@ def generate_launch_description():
                 package="fake_vel_transform",
                 plugin="fake_vel_transform::FakeVelTransform",
                 name="fake_vel_transform",
+                condition=IfCondition(use_fake_vel_transform),
                 parameters=[configured_params],
             ),
             ComposableNode(
@@ -309,7 +325,7 @@ def generate_launch_description():
                 name="behavior_server",
                 parameters=[configured_params],
                 remappings=[
-                    ("cmd_vel", "cmd_vel_nav2_result"),  # remap output
+                    ("cmd_vel", nav2_cmd_vel_output),  # remap output
                 ],
             ),
             ComposableNode(
@@ -331,7 +347,7 @@ def generate_launch_description():
                 parameters=[configured_params],
                 remappings=[
                     ("cmd_vel", "cmd_vel_controller"),  # remap input
-                    ("cmd_vel_smoothed", "cmd_vel_nav2_result"),  # remap output
+                    ("cmd_vel_smoothed", nav2_cmd_vel_output),  # remap output
                 ],
             ),
             ComposableNode(
@@ -365,6 +381,8 @@ def generate_launch_description():
     ld.add_action(declare_container_name_cmd)
     ld.add_action(declare_use_respawn_cmd)
     ld.add_action(declare_log_level_cmd)
+    ld.add_action(declare_use_fake_vel_transform_cmd)
+    ld.add_action(declare_nav2_cmd_vel_output_cmd)
     # Add the actions to launch all of the navigation nodes
     ld.add_action(start_terrain_analysis_cmd)
     ld.add_action(start_terrain_analysis_ext_cmd)

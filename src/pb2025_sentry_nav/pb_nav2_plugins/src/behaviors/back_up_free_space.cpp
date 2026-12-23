@@ -54,6 +54,10 @@ void BackUpFreeSpace::onCleanup()
 nav2_behaviors::Status BackUpFreeSpace::onRun(
   const std::shared_ptr<const BackUpAction::Goal> command)
 {
+  // 关闭后退行为：直接失败，交由恢复行为树的其他恢复动作处理
+  RCLCPP_WARN(logger_, "BackUpFreeSpace behavior is disabled, skipping backward motion");
+  return nav2_behaviors::Status::FAILED;
+
   while (!costmap_client_->wait_for_service(std::chrono::seconds(1))) {
     if (!rclcpp::ok()) {
       RCLCPP_ERROR(logger_, "Interrupted while waiting for the service. Exiting.");
