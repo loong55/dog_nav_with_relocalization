@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.11)
 project(small_gicp_relocalization)
 
-## Use C++14
-set(CMAKE_CXX_STANDARD 14)
+## Use C++17
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 ## By adding -Wall and -Werror, the compiler does not ignore warnings anymore,
@@ -18,6 +18,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(ament_cmake_auto REQUIRED)
 find_package(OpenMP REQUIRED)
+find_package(quatro REQUIRED)
+find_package(teaserpp REQUIRED)
 ament_auto_find_build_dependencies()
 
 # Add small_gicp dependency
@@ -37,7 +39,14 @@ ament_auto_add_library(${PROJECT_NAME} SHARED
   DIRECTORY src
 )
 
-target_link_libraries(${PROJECT_NAME} OpenMP::OpenMP_CXX small_gicp)
+ament_target_dependencies(${PROJECT_NAME} quatro)
+
+target_link_libraries(${PROJECT_NAME}
+  OpenMP::OpenMP_CXX
+  small_gicp
+  teaserpp::teaser_registration
+  teaserpp::teaser_io
+)
 
 rclcpp_components_register_node(${PROJECT_NAME}
   PLUGIN small_gicp_relocalization::SmallGicpRelocalizationNode

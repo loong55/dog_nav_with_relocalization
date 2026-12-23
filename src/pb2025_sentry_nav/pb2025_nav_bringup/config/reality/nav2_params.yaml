@@ -161,9 +161,20 @@ small_gicp_relocalization:
     use_sim_time: False
     num_threads: 4
     num_neighbors: 20
+    max_gicp_iterations: 30
     global_leaf_size: 0.1
     registered_leaf_size: 0.05
     max_dist_sq: 3.0
+    use_quatro: True
+    tracking_window_sec: 0.5
+    recovery_window_sec: 3.0
+    lost_failure_count: 3
+    quatro_source_leaf_size: 0.25
+    quatro_map_leaf_size: 0.25
+    quatro_normal_radius: 0.5
+    quatro_fpfh_radius: 1.2
+    quatro_noise_bound: 0.2
+    quatro_num_max_correspondences: 100
     map_frame: "map"
     odom_frame: "odom"
     base_frame: "base_footprint"
