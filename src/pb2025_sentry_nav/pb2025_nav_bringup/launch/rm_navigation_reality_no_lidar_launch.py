@@ -159,20 +159,10 @@ def generate_launch_description():
             "autostart": autostart,
             "use_composition": use_composition,
             "use_respawn": use_respawn,
-            "use_fake_vel_transform": "false",
             "nav2_cmd_vel_output": "cmd_vel",
             # Point-LIO subscribes to the robot dog's /rslidar_points and
             # /rslidar_imu_data directly, so no LiDAR driver is launched here.
             "use_point_lio": "True",
-        }.items(),
-    )
-
-    joy_teleop_cmd = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(os.path.join(launch_dir, "joy_teleop_launch.py")),
-        launch_arguments={
-            "namespace": namespace,
-            "use_sim_time": use_sim_time,
-            "joy_config_file": params_file,
         }.items(),
     )
 
@@ -194,7 +184,6 @@ def generate_launch_description():
 
     ld.add_action(start_robot_state_publisher_cmd)
     ld.add_action(bringup_cmd)
-    ld.add_action(joy_teleop_cmd)
     ld.add_action(rviz_cmd)
 
     return ld

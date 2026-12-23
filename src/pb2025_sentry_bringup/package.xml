@@ -10,7 +10,6 @@
   <buildtool_depend>ament_cmake</buildtool_depend>
 
   <exec_depend>nav2_common</exec_depend>
-  <exec_depend>initial_joint_state_publisher_ros2</exec_depend>
   <exec_depend>pb2025_vision_bringup</exec_depend>
   <exec_depend>pb2025_nav_bringup</exec_depend>
   <exec_depend>pb2025_sentry_behavior</exec_depend>

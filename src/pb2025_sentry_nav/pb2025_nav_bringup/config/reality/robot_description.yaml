@@ -1,0 +1,11 @@
+joint_state_publisher:
+  ros__parameters:
+    use_sim_time: false
+    rate: 200
+    publish_default_positions: true
+    offset_timestamp: 0.0
+
+robot_state_publisher:
+  ros__parameters:
+    use_sim_time: false
+    publish_frequency: 200.0

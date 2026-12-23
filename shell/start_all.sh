@@ -22,7 +22,6 @@ fi
 # Force system libusb to avoid symbol mismatch with libpcl_io.
 export LD_PRELOAD="/lib/x86_64-linux-gnu/libusb-1.0.so.0${LD_PRELOAD:+:${LD_PRELOAD}}"
 
-gnome-terminal -- ros2 launch initial_joint_state_publisher_ros2 initial_joint_state_publisher_ros2.launch.py &
 sleep 5
 
 

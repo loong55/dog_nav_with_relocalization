@@ -245,20 +245,10 @@ def generate_launch_description():
             "autostart": autostart,
             "use_composition": use_composition,
             "use_respawn": use_respawn,
-            "use_fake_vel_transform": "false",
             "nav2_cmd_vel_output": "cmd_vel",
             "use_point_lio": PythonExpression(
                 ["'", use_point_lio_sequential, "' != 'True'"]
             ),
-        }.items(),
-    )
-
-    joy_teleop_cmd = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(os.path.join(launch_dir, "joy_teleop_launch.py")),
-        launch_arguments={
-            "namespace": namespace,
-            "use_sim_time": use_sim_time,
-            "joy_config_file": params_file,
         }.items(),
     )
 
@@ -288,7 +278,6 @@ def generate_launch_description():
     ld.add_action(start_livox_ros_driver2_node)
     ld.add_action(start_rslidar_sdk_node)
     ld.add_action(bringup_cmd)
-    ld.add_action(joy_teleop_cmd)
     ld.add_action(rviz_cmd)
 
     return ld

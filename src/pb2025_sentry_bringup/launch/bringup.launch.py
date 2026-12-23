@@ -33,7 +33,6 @@ def generate_launch_description():
     # Get the launch directory
     bringup_dir = get_package_share_directory("pb2025_sentry_bringup")
 
-    serial_bringup_dir = get_package_share_directory("initial_joint_state_publisher_ros2")
     vision_bringup_dir = get_package_share_directory("pb2025_vision_bringup")
     navigation_bringup_dir = get_package_share_directory("pb2025_nav_bringup")
     bt_bringup_dir = get_package_share_directory("pb2025_sentry_behavior")
@@ -175,22 +174,19 @@ def generate_launch_description():
     )
 
     # Specify the actions
-    start_serial_driver_cmd = IncludeLaunchDescription(
+    start_robot_state_publisher_cmd = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(
-                serial_bringup_dir,
+                navigation_bringup_dir,
                 "launch",
-                "initial_joint_state_publisher_ros2.launch.py",
+                "robot_state_publisher_launch.py",
             )
         ),
         condition=IfCondition(PythonExpression(["not ", use_robot_state_pub])),
         launch_arguments={
             "robot_name": robot_name,
             "namespace": namespace,
-            "params_file": params_file,
-            "use_rviz": "False",
-            "use_respawn": use_respawn,
-            "log_level": log_level,
+            "use_sim_time": use_sim_time,
         }.items(),
     )
 
@@ -294,7 +290,7 @@ def generate_launch_description():
 
     # Add the actions to launch all of the navigation nodes
     ld.add_action(start_rviz_cmd)
-    ld.add_action(start_serial_driver_cmd)
+    ld.add_action(start_robot_state_publisher_cmd)
     ld.add_action(start_vision_launch_cmd)
     ld.add_action(start_navigation_launch_cmd)
     ld.add_action(start_behavior_launch_cmd)

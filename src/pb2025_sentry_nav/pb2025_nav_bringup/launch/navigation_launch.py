@@ -38,7 +38,6 @@ def generate_launch_description():
     container_name_full = (namespace, "/", container_name)
     use_respawn = LaunchConfiguration("use_respawn")
     log_level = LaunchConfiguration("log_level")
-    use_fake_vel_transform = LaunchConfiguration("use_fake_vel_transform")
     nav2_cmd_vel_output = LaunchConfiguration("nav2_cmd_vel_output")
 
     lifecycle_nodes = [
@@ -116,16 +115,10 @@ def generate_launch_description():
         "log_level", default_value="info", description="log level"
     )
 
-    declare_use_fake_vel_transform_cmd = DeclareLaunchArgument(
-        "use_fake_vel_transform",
-        default_value="true",
-        description="Start fake_vel_transform when robot base frame rotates relative to chassis",
-    )
-
     declare_nav2_cmd_vel_output_cmd = DeclareLaunchArgument(
         "nav2_cmd_vel_output",
         default_value="cmd_vel_nav2_result",
-        description="Output topic of nav2 velocity commands, before fake_vel_transform if enabled",
+        description="Output topic of nav2 velocity commands",
     )
 
     start_terrain_analysis_cmd = Node(
@@ -167,17 +160,6 @@ def generate_launch_description():
                 package="sensor_scan_generation",
                 executable="sensor_scan_generation_node",
                 name="sensor_scan_generation",
-                output="screen",
-                respawn=use_respawn,
-                respawn_delay=2.0,
-                parameters=[configured_params],
-                arguments=["--ros-args", "--log-level", log_level],
-            ),
-            Node(
-                package="fake_vel_transform",
-                executable="fake_vel_transform_node",
-                name="fake_vel_transform",
-                condition=IfCondition(use_fake_vel_transform),
                 output="screen",
                 respawn=use_respawn,
                 respawn_delay=2.0,
@@ -294,13 +276,6 @@ def generate_launch_description():
                 parameters=[configured_params],
             ),
             ComposableNode(
-                package="fake_vel_transform",
-                plugin="fake_vel_transform::FakeVelTransform",
-                name="fake_vel_transform",
-                condition=IfCondition(use_fake_vel_transform),
-                parameters=[configured_params],
-            ),
-            ComposableNode(
                 package="nav2_controller",
                 plugin="nav2_controller::ControllerServer",
                 name="controller_server",
@@ -381,7 +356,6 @@ def generate_launch_description():
     ld.add_action(declare_container_name_cmd)
     ld.add_action(declare_use_respawn_cmd)
     ld.add_action(declare_log_level_cmd)
-    ld.add_action(declare_use_fake_vel_transform_cmd)
     ld.add_action(declare_nav2_cmd_vel_output_cmd)
     # Add the actions to launch all of the navigation nodes
     ld.add_action(start_terrain_analysis_cmd)

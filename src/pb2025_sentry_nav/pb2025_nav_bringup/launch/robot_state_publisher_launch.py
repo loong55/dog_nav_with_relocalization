@@ -17,6 +17,7 @@
 # It is used to launch the robot state publisher and joint state publisher.
 # But in a complete robot system, this part should be completed by an independent robot startup module
 
+
 import os
 
 from ament_index_python.packages import get_package_share_directory
@@ -24,12 +25,14 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
+from launch_ros.actions import PushRosNamespace, SetRemap
 
 
 def generate_launch_description():
     # Get the launch directory
-    pkg_initial_joint_state_publisher_dir = get_package_share_directory(
-        "initial_joint_state_publisher_ros2"
+    nav_bringup_dir = get_package_share_directory("pb2025_nav_bringup")
+    pkg_robot_description_dir = get_package_share_directory(
+        "pb2025_robot_description"
     )
 
     namespace = LaunchConfiguration("namespace")
@@ -59,21 +62,27 @@ def generate_launch_description():
     # caller's use_rviz launch configuration and suppress the caller's RViz.
     bringup_cmd = GroupAction(
         [
+            PushRosNamespace(namespace),
+            SetRemap("/tf", "tf"),
+            SetRemap("/tf_static", "tf_static"),
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(
                     os.path.join(
-                        pkg_initial_joint_state_publisher_dir,
+                        pkg_robot_description_dir,
                         "launch",
-                        "initial_joint_state_publisher_ros2.launch.py",
+                        "robot_description_launch.py",
                     )
                 ),
                 launch_arguments={
                     "namespace": namespace,
                     "use_sim_time": use_sim_time,
                     "robot_name": robot_name,
+                    "params_file": os.path.join(
+                        nav_bringup_dir, "config", "reality", "robot_description.yaml"
+                    ),
                     "use_rviz": "False",
                 }.items(),
-            )
+            ),
         ]
     )
 
