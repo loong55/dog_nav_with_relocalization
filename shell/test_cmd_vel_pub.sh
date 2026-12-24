@@ -16,7 +16,7 @@ TOPIC="${TOPIC:-/gydog/cmd_vel}"
 RATE="${RATE:-20}"
 HOLD="${HOLD:-5}"
 GAP="${GAP:-3}"
-SPEED="${SPEED:-0.1}"
+SPEED="${SPEED:-0.85}"
 
 MSG_TYPE="geometry_msgs/msg/Twist"
 ZERO='{linear: {x: 0.0, y: 0.0, z: 0.0}, angular: {x: 0.0, y: 0.0, z: 0.0}}'
@@ -46,12 +46,6 @@ publish_zero() {
     "$TOPIC" "$MSG_TYPE" "$ZERO"
 }
 
-stop_now() {
-  timeout 2 ros2 topic pub --once --print 0 \
-    --qos-reliability reliable --qos-durability volatile \
-    "$TOPIC" "$MSG_TYPE" "$ZERO" >/dev/null 2>&1 || true
-}
-
 cleanup() {
   trap - INT TERM
   printf '\n[test_cmd_vel] interrupted, sending zero\n'
@@ -65,11 +59,10 @@ trap cleanup INT TERM
 echo "[test_cmd_vel] topic=${TOPIC} rate=${RATE}Hz hold=${HOLD}s gap=${GAP}s speed=${SPEED}"
 echo "[test_cmd_vel] waiting for a matching subscription on ${TOPIC}; start the bridge first"
 
-publish_velocity "$HOLD" "$SPEED" 0 0
-publish_zero "$GAP"
-publish_velocity "$HOLD" 0 "$SPEED" 0
-publish_zero "$GAP"
-publish_velocity "$HOLD" 0 0 "$SPEED"
-stop_now
-
-echo "[test_cmd_vel] done"
+# publish_velocity "$HOLD" "$SPEED" 0 0
+# publish_zero "$GAP"
+# publish_velocity "$HOLD" 0 "$SPEED" 0
+# publish_zero "$GAP"
+while true; do
+  publish_velocity "$HOLD" 0 0 "$SPEED"
+done

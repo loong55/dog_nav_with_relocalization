@@ -340,17 +340,17 @@ controller_server:
     use_sim_time: False
     odom_topic: odometry
     controller_frequency: 20.0
-    min_x_velocity_threshold: 0.001
-    min_y_velocity_threshold: 0.5
-    min_theta_velocity_threshold: 0.001
-    failure_tolerance: 0.3
+    min_x_velocity_threshold: 0.001    # x轴最小速度阈值，低速响应好，但容易抖动，可试 0.01~0.05 防抖
+    min_y_velocity_threshold: 0.5      # y轴最小速度阈值，当前是差速模型，不管
+    min_theta_velocity_threshold: 0.001 #角速度最小阈值，很小；若原地转向抖动，可略提高到 0.01~0.03。
+    failure_tolerance: 0.3              #控制器失败容忍时间。太小频繁 recovery，太大不安全
     progress_checker_plugins: ["progress_checker"]
     goal_checker_plugins: ["general_goal_checker"]
     controller_plugins: ["FollowPath"]
     progress_checker:
       plugin: "nav2_controller::SimpleProgressChecker"
-      required_movement_radius: 0.5
-      movement_time_allowance: 20.0
+      required_movement_radius: 0.5 #进度检查：20 s 内至少移动 0.5 m 才认为有进度。卡住时恢复较慢；可缩短时间或略减半径提高恢复灵敏度。
+      movement_time_allowance: 20.0 #进度检查允许时间。20 s 较宽松；若希望卡住更快恢复，可试 5~10 s，但过小会误触发。
     general_goal_checker:
       stateful: True
       plugin: "nav2_controller::SimpleGoalChecker"
@@ -358,28 +358,28 @@ controller_server:
       yaw_goal_tolerance: 0.20  # 别用 6.28，太宽会让姿态误差几乎不受约束
     FollowPath:
       plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
-      desired_linear_vel: 0.6                    # 前进速度上限（桥接现场上限 1.5 m/s，留余量）
-      lookahead_dist: 1.0
+      desired_linear_vel: 0.6  # 前进速度上限（桥接现场上限 1.5 m/s）
+      lookahead_dist: 0.6      # 前视距离基准。       
       use_velocity_scaled_lookahead_dist: true
-      lookahead_time: 1.0
-      min_lookahead_dist: 0.5
-      max_lookahead_dist: 1.0
+      lookahead_time: 1.0      # 速度缩放前视时间。增大前视更远、转向更提前但可能切弯；减小更贴线但可能摆动。
+      min_lookahead_dist: 0.6  # 最小前视距离。低速时太小会摆动，太大切内弯；
+      max_lookahead_dist: 1.0  # 最大前视距离。高速时太大切内弯，太小贴线但可能摆动。
       use_interpolation: false
-      min_approach_linear_velocity: 0.05
-      approach_velocity_scaling_dist: 2.0
+      min_approach_linear_velocity: 0.1 # 接近目标点时的最小前进速度，避免贴近目标点时速度过低导致摆动
+      approach_velocity_scaling_dist: 2.0 # 接近目标点时的速度缩放距离，距离目标点越近，速度越低，避免贴近目标点时速度过低导致摆动
       use_regulated_linear_velocity_scaling: true
-      regulated_linear_scaling_min_radius: 1.7   # 弯道降速，限制 w ≈ desired_linear_vel / min_radius ≤ 0.85 rad/s
-      regulated_linear_scaling_min_speed: 0.25
+      regulated_linear_scaling_min_radius: 2.0   # 弯道降速，限制 w ≈ desired_linear_vel / min_radius ≤ 0.85 rad/s
+      regulated_linear_scaling_min_speed: 0.25   # 弯道降速，限制 w ≈ desired_linear_vel / min_radius ≤ 0.85 rad/s
       use_cost_regulated_linear_velocity_scaling: true
       inflation_cost_scaling_factor: 4.0         # 与 local_costmap inflation_layer 的 cost_scaling_factor 保持一致
       use_collision_detection: true
-      max_allowed_time_to_collision_up_to_carrot: 1.0
+      max_allowed_time_to_collision_up_to_carrot: 1.5 #前视点碰撞检测时间上限。增大更保守、可能频繁减速；减小更激进。
       use_rotate_to_heading: true
-      rotate_to_heading_min_angle: 0.2           # 航向误差超过约 11° 先原地转正，避免边走边大幅转向
-      rotate_to_heading_angular_vel: 0.7         # 低于桥接 0.85 rad/s 上限，加快到位后的对正
-      max_angular_accel: 2.5
-      transform_tolerance: 0.1
-      allow_reversing: true
+      rotate_to_heading_min_angle: 0.8           # 航向误差超过 0.8 rad/45° 先原地转。过小频繁原地转，过大边走边转。
+      rotate_to_heading_angular_vel: 0.85         # 低于桥接 0.85 rad/s 上限，加快到位后的对正
+      max_angular_accel: 4.0    #最大角加速度，与 smoother 角加速度 2.5 对齐。转向抖动/过冲时降低到 1.5~2.0。
+      transform_tolerance: 0.2    #TF 容忍时间。TF 抖动可略增到 0.2，过大会增加控制延迟。
+      allow_reversing: false   #允许倒车。
 
 local_costmap:
   local_costmap:
@@ -564,12 +564,12 @@ velocity_smoother:
     use_sim_time: False
     smoothing_frequency: 20.0
     scale_velocities: False
-    feedback: "OPEN_LOOP"
+    feedback: "OPEN_LOOP"                # 开环平滑，不依赖 odom反馈，若要闭环则改为 "CLOSED_LOOP"
     max_velocity: [0.6, 0.4, 0.85]       # 与现场速度限幅一致
     min_velocity: [-0.5, -0.4, -0.85]
-    max_accel: [2.0, 2.0, 2.5]           # 限制阶跃指令，匹配实车加速度
-    max_decel: [-1.5, -1.5, -2.5]
+    max_accel: [2.0, 2.0, 4.0]           # 限制阶跃指令，匹配实车加速度
+    max_decel: [-4.0, -1.5, -4.0]
     odom_topic: "odometry"
     odom_duration: 0.1
-    deadband_velocity: [0.0, 0.0, 0.0]
-    velocity_timeout: 1.0
+    deadband_velocity: [0.01, 0.01, 0.01]   #速度死区，低于该速度的指令将被置零，避免小幅抖动；建议[0.01,0.01,0.01]，但现场测试发现 0.0 更稳定
+    velocity_timeout: 1.0                #速度/里程计超时时间,超时停车

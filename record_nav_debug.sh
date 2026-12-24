@@ -3,13 +3,13 @@ set -eo pipefail
 
 # 录制导航规划控制调试用的 rosbag（重点：边自旋边走的控制链、里程计与 TF）。
 # 用法：
-#   ./record_nav_debug.sh                 # 录制核心话题到 bags/nav_debug_<时间戳>
+#   ./record_nav_debug.sh                 # 规控调试：录制核心话题到 bags/nav_debug_<时间戳>
+#   RECORD_PERCEPTION=1 ./record_nav_debug.sh   # 感知调试：terrain_analysis/ext 输入输出 + 上游点云/里程计 + 代价地图
+#   RECORD_RELOCALIZATION=1 ./record_nav_debug.sh  # 定位/重定位调试：Point-LIO/loam_interface/GICP 输入输出 + 原始雷达点云（排查抖动与重定位丢失）
 #   ./record_nav_debug.sh my_bag          # 指定 bag 名称
 #   ./record_nav_debug.sh my_bag /topic1  # 额外追加话题
 #   RECORD_POINTCLOUD=1 ./record_nav_debug.sh   # 追加点云/代价地图等大体积话题
 #   RECORD_RAW_ODOM=1 ./record_nav_debug.sh     # 追加 Point-LIO 原始高频里程计（约 1GB/分钟）
-#   RECORD_PERCEPTION=1 ./record_nav_debug.sh   # 感知调试：terrain_analysis/ext 输入输出 + 上游点云/里程计 + 代价地图
-#   RECORD_RELOCALIZATION=1 ./record_nav_debug.sh  # 定位/重定位调试：Point-LIO/loam_interface/GICP 输入输出 + 原始雷达点云（排查抖动与重定位丢失）
 # Ctrl+C 结束录制。
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
