@@ -23,13 +23,7 @@ find_package(teaserpp REQUIRED)
 ament_auto_find_build_dependencies()
 
 # Add small_gicp dependency
-include(FetchContent)
-fetchcontent_declare(
-  small_gicp
-  GIT_REPOSITORY https://github.com/koide3/small_gicp.git
-  GIT_TAG "master"
-)
-fetchcontent_makeavailable(small_gicp)
+find_package(small_gicp REQUIRED)
 
 ###########
 ## Build ##
@@ -43,7 +37,7 @@ ament_target_dependencies(${PROJECT_NAME} quatro)
 
 target_link_libraries(${PROJECT_NAME}
   OpenMP::OpenMP_CXX
-  small_gicp
+  small_gicp::small_gicp
   teaserpp::teaser_registration
   teaserpp::teaser_io
 )

@@ -60,7 +60,7 @@ RECORD_POINTCLOUD=1 / RECORD_RAW_ODOM=1 / RECORD_ROBOT_TF=1 ./record_nav_debug.s
 - `src/gy_velocity_bridge/` — 速度与运控 SDK 桥接（C++，带 SDK 客户端目录与 start.sh）
 - `src/pb2025_sentry_nav/` — 导航栈子包：`pb2025_nav_bringup`（launch/params/map/pcd）、`point_lio`、`loam_interface`、`sensor_scan_generation`、`small_gicp_relocalization`、`Quatro`、`terrain_analysis`、`terrain_analysis_ext`、`pb_nav2_plugins`、`pointcloud_to_laserscan`、`livox_ros_driver2` 等
 - `src/pb2025_sentry_behavior_group/`（平级子包：`pb2025_sentry_behavior` 决策包、`pb_rm_interfaces`、`auto_aim_interfaces` 接口包）、`src/pb2025_robot_description/`（导航 URDF/TF 与 RViz 模型）、`src/rmu_gazebo_simulator/`
-- `src/tools/`（`pcd2pgm`、`rosbag2_composable_recorder`）、`src/dependencies/`、`src/pb2025_sentry_bringup/`（旧版完整 sentry 启动，实车导航未使用）
+- `src/tools/`（`pcd2pgm`、`rosbag2_composable_recorder`）、`src/dependencies/`
 - `shell/` — 旧版/仿真启动脚本（未加 `/gydog/` 命名空间、部分引用旧路径 `rslidar_ws`，仅作参考；实车入口用根目录 `nav.sh` / `map_build.sh`）
 - 根目录脚本：`nav.sh`、`map_build.sh`、`save_map.sh`、`bridge_start.sh`、`calibrate_gravity.sh`、`record_nav_debug.sh`、`kill_node.sh`
 
