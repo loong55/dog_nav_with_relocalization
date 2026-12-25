@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+export QT_QPA_PLATFORM=xcb
 set -eo pipefail
 
 # Mapping on the external Orin: navigation stack topics are isolated under
