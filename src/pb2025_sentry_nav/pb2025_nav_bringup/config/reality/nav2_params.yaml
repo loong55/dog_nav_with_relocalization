@@ -16,10 +16,10 @@ point_lio:
     prop_at_freq_of_imu: True
     check_satu: True
     init_map_size: 10
-    point_filter_num: 12                                # 室外院子：8~12，点密可取更大省 CPU；室内：5~10，保留更多点云细节
+    point_filter_num: 15                                # 室外院子：8~12，点密可取更大省 CPU；室内：5~10，保留更多点云细节
     space_down_sample: True
-    filter_size_surf: 0.25                              # 室外院子：0.2~0.3；室内：0.05~0.15，体素更小细节更多但 CPU 显著升高
-    filter_size_map: 0.3                                # 室外院子：0.3~0.5；室内：0.15 左右，须不小于 filter_size_surf
+    filter_size_surf: 0.4                              # 室外院子：0.2~0.3；室内：0.05~0.15，体素更小细节更多但 CPU 显著升高
+    filter_size_map: 0.6                                # 室外院子：0.3~0.5；室内：0.15 左右，须不小于 filter_size_surf
     ivox_nearby_type: 18                                # Options: 0, 6, 18, 26
     runtime_pos_log_enable: False                       # Option: True
 
@@ -43,7 +43,7 @@ point_lio:
       lidar_type: 4                                    # 1 for Livox serials LiDAR, 2 for Velodyne LiDAR, 3 for ouster LiDAR
       scan_line: 96
       timestamp_unit: 0                                # the unit of time/t field in the PointCloud2 rostopic: 0-second, 1-milisecond, 2-microsecond, 3-nanosecond.
-      blind: 0.45
+      blind: 0.3
 
     mapping:
       imu_en: True
@@ -53,7 +53,7 @@ point_lio:
       satu_acc: 4.0                                     # the saturation value of IMU's acceleration. not related to the units
       satu_gyro: 8.7                                    # Airy gyro FSR: +/-500 dps = 8.7 rad/s
       acc_norm: 1.0                                     # 1.0 for g as unit, 9.81 for m/s^2 as unit of the IMU's acceleration
-      lidar_meas_cov: 0.1                               # 点密、有动态车辆或重复立面（室外长路段）：0.05~0.1；静态结构丰富：0.01~0.05
+      lidar_meas_cov: 0.05                               # 点密、有动态车辆或重复立面（室外长路段）：0.05~0.1；静态结构丰富：0.01~0.05
       acc_cov_output: 500.0
       gyr_cov_output: 1000.0
       b_acc_cov: 0.0001
@@ -107,11 +107,11 @@ sensor_scan_generation:
 terrain_analysis:
   ros__parameters:
     scanVoxelSize: 0.05                 # 点云下采样
-    decayTime: 0.1                      # 点云时间差阈值 大于则不会被处理；限定单帧，避免 Point-LIO z 跳变时新旧地面混层误判为障碍
+    decayTime: 0.2                      # 点云时间差阈值 大于则不会被处理；限定单帧，避免 Point-LIO z 跳变时新旧地面混层误判为障碍
     noDecayDis: 0.0                     # 点云距离阈值 小于该阈值不考虑时间差；保持 0，避免车体附近旧点永不过期
     clearingDis: 0.0                    # 该距离外的点会被清除
     useSorting: True                    # 以 3x3 邻域分位点作为地面点，抗低处离群点且可上坡；关闭后以最低点作为地面点，更容易被低噪声点拉低
-    quantileZ: 0.2                      # useful if use_sorting is enabled.
+    quantileZ: 0.15                      # useful if use_sorting is enabled.
     considerDrop: False                 # 考虑凹下去的地面,开启则将相对于地面点的高度取绝对值
     limitGroundLift: False
     maxGroundLift: 0.3
@@ -125,35 +125,35 @@ terrain_analysis:
     minDyObsPointNum: 1
     noDataObstacle: False               # treat no data as obstacle
     noDataBlockSkipNum: 0
-    minBlockPointNum: 5                 # registered_scan 为 0.2m 降采样点云，单帧每 0.2m 栅格约 9 点，阈值需低于单帧点数
-    vehicleHeight: 0.5                  # 小于车辆高度的点才会进行处理
+    minBlockPointNum: 3                 # registered_scan 为 0.2m 降采样点云，单帧每 0.2m 栅格约 9 点，阈值需低于单帧点数
+    vehicleHeight: 0.8                  # 小于车辆高度的点才会进行处理
     voxelPointUpdateThre: 100
     voxelTimeUpdateThre: 0.5            # 体素清理周期需与 decayTime 匹配，避免旧点长期驻留
     minRelZ: -1.5                       # min_rel_z 以及 max_rel_z 限制了有效点云点的Z值范围，用于对天花板和地板进行处理
-    maxRelZ: 0.5
+    maxRelZ: 0.8
     disRatioZ: 0.2                      # Z 值的最大最小范围由这两个值决定，但是并不等于这两个值，是有一个比例关系的，距离机器人越远，限定范围就越大，这其中考虑了坡度
-    minObstacleHeight: 0.3             # 距估计地面低于该高度的点视为地面噪声，intensity 置 0，避免误判为障碍
+    minObstacleHeight: 0.2             # 距估计地面低于该高度的点视为地面噪声，intensity 置 0，避免误判为障碍
 
 terrain_analysis_ext:
   ros__parameters:
     scanVoxelSize: 0.1
-    decayTime: 0.1                      # 同 terrain_analysis，限定单帧避免跨帧高度层混合误判地面为障碍
+    decayTime: 0.2                      # 同 terrain_analysis，限定单帧避免跨帧高度层混合误判地面为障碍
     noDecayDis: 0.0
     clearingDis: 20.0
     useSorting: true                  # 分位点地面估计 + 有符号高度，避免最低点被噪声拉低及地面点被 fabs 误判为障碍
-    quantileZ: 0.2
+    quantileZ: 0.15
     vehicleHeight: 1.0
     voxelPointUpdateThre: 100
     voxelTimeUpdateThre: 1.0
     lowerBoundZ: -1.5
-    upperBoundZ: 0.5
+    upperBoundZ: 0.8
     disRatioZ: 0.2
     checkTerrainConn: False
     terrainUnderVehicle: -0.75
     terrainConnThre: 0.5
     ceilingFilteringThre: 2.0
-    localTerrainMapRadius: 4.0
-    minObstacleHeight: 0.3             # 低于该高度按地面处理，避免残留地面点成为障碍
+    localTerrainMapRadius: 5.0    #原4.0
+    minObstacleHeight: 0.2             # 低于该高度按地面处理，避免残留地面点成为障碍
     localTerrainMapTimeout: 0.5         # 本地 terrain_map 超时后不再合并，防止旧地形残影
 
 small_gicp_relocalization:
@@ -189,7 +189,7 @@ pointcloud_to_laserscan:
     use_sim_time: False
     target_frame: base_footprint
     min_height: -0.5
-    max_height: 6.0
+    max_height: 3.0
     min_intensity: 0.15
     max_intensity: 2.0
     angle_min: -3.1415926                   # -M_PI/2
@@ -403,13 +403,13 @@ local_costmap:
         publish_voxel_map: false
         combination_method: 1
         mark_threshold: 0
-        origin_z: 0.0
+        origin_z: -3.0
         unknown_threshold: 5
-        z_resolution: 0.05
+        z_resolution: 0.375
         z_voxels: 16
-        min_obstacle_height: 0.0
-        max_obstacle_height: 2.0
-        min_obstacle_intensity: 0.15
+        min_obstacle_height: -3.0
+        max_obstacle_height: 3.0
+        min_obstacle_intensity: 0.10
         max_obstacle_intensity: 2.0
         observation_sources: terrain_map
         terrain_map:
@@ -418,10 +418,10 @@ local_costmap:
           # It doesn't need to start with '/'
           topic: <robot_namespace>/terrain_map
           sensor_frame: front_mid360
-          min_obstacle_height: 0.0
-          max_obstacle_height: 2.0
+          min_obstacle_height: -3.0
+          max_obstacle_height: 3.0
           obstacle_max_range: 5.0
-          obstacle_min_range: 0.2
+          obstacle_min_range: 0.3
       static_layer:
         plugin: "nav2_costmap_2d::StaticLayer"
         map_subscribe_transient_local: True
@@ -451,13 +451,13 @@ global_costmap:
         publish_voxel_map: false
         combination_method: 1
         mark_threshold: 0
-        origin_z: 0.0
+        origin_z: -3.0
         unknown_threshold: 5
-        z_resolution: 0.05
+        z_resolution: 0.375
         z_voxels: 16
-        min_obstacle_height: 0.0
-        max_obstacle_height: 2.0
-        min_obstacle_intensity: 0.15
+        min_obstacle_height: -3.0
+        max_obstacle_height: 3.0
+        min_obstacle_intensity: 0.10
         max_obstacle_intensity: 2.0
         observation_sources: terrain_map_ext
         terrain_map_ext:
@@ -466,10 +466,10 @@ global_costmap:
           # It doesn't need to start with '/'
           topic: <robot_namespace>/terrain_map_ext
           sensor_frame: front_mid360
-          min_obstacle_height: 0.0
+          min_obstacle_height: -3.0
           max_obstacle_height: 2.0
-          obstacle_max_range: 10.0
-          obstacle_min_range: 0.2
+          obstacle_max_range: 18.0  #原10
+          obstacle_min_range: 0.3
       static_layer:
         plugin: "nav2_costmap_2d::StaticLayer"
         map_subscribe_transient_local: True
